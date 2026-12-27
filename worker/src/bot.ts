@@ -3,11 +3,11 @@ import { TelegramApi } from './services/telegram';
 import { checkGroup } from './middleware/group-check';
 import { logBotCommand } from './middleware/logger';
 import { handleSlashCommand } from './commands/slash';
-import { handleTextCommand } from './commands/text';
-import { handleMediaCommand } from './commands/media';
-import { handleStickerCommand } from './commands/sticker';
+import { handleTextCommand, matchesText } from './commands/text';
+import { handleMediaCommand, matchesMedia } from './commands/media';
+import { handleStickerCommand, matchesSticker } from './commands/sticker';
 import { handleControlCommand } from './commands/control';
-import { getRandomTextResponse, getBotSettings, countRecentCommands, countAiRepliesToday } from './services/db';
+import { getRandomTextResponse, getBotSettings, countRecentCommands, countAiRepliesToday, warnedRecently } from './services/db';
 import { JUVE_PATTERN, LAMENTI_PATTERN, BESTEMMIA_PATTERN, NAPOLI_PATTERN, CALCIO_PATTERN, EX_PATTERN, TERAPIA_PATTERN, isCapslock } from './patterns';
 import { templateToV2 } from './utils/markdown';
 import { claimChime, getGroupAi, logAiUsage, saveGroupMessage, AiKind } from './services/group-ai';
@@ -85,7 +85,21 @@ export async function handleUpdate(update: TelegramUpdate, env: Env): Promise<vo
   // Per-user limit from the panel. Slash commands stay available: they carry
   // the GDPR rights (/mydata, /deleteme).
   const settings = await getBotSettings(env.DB);
-  if (settings.perMinute > 0 && !text.startsWith('/') && (await countRecentCommands(env.DB, userId)) >= settings.perMinute) return;
+  if (settings.perMinute > 0 && !text.startsWith('/') && (await countRecentCommands(env.DB, userId)) >= settings.perMinute) {
+    // Over the limit: tell them off once a minute, and only when they were
+    // actually asking for something, so ordinary chat is left alone.
+    const asked =
+      addressed(text, chatType, message.reply_to_message?.from?.username).direct ||
+      matchesText(text) || matchesMedia(text) || matchesSticker(text);
+    if (!asked || (await warnedRecently(env.DB, userId))) return;
+    const phrase = await getRandomTextResponse(env.DB, 'rate-limit');
+    if (!phrase) return;
+    const name = message.from?.first_name ?? message.from?.username ?? 'Tizio';
+    const vars = { name, limite: String(settings.perMinute) };
+    await api.sendMessage(chatId, templateToV2(phrase, vars), 'MarkdownV2', message.message_id);
+    await logBotCommand(env.DB, chatId, userId, username, 'keyword', 'ratelimit', null, 'text');
+    return;
+  }
 
   const senderName = message.from?.first_name ?? message.from?.username ?? 'Tizio';
   const repliedTo = message.reply_to_message?.from?.username;

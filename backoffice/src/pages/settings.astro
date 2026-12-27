@@ -11,7 +11,7 @@ if (env?.DB) {
 
 const configMeta: Record<string, { label: string; description: string; type: string; icon: string; section: string }> = {
   bot_name: { label: 'Nome Bot', description: 'Il nome del bot mostrato nei messaggi', type: 'text', icon: '🤖', section: 'general' },
-  rate_limit_per_minute: { label: 'Rate Limit', description: 'Numero massimo di comandi per utente al minuto', type: 'number', icon: '⏱️', section: 'limits' },
+  rate_limit_per_minute: { label: 'Rate Limit', description: 'Numero massimo di richieste per utente al minuto (0 = nessun limite). Chi sfora si becca un cazziatone: le frasi sono in Testi, «Limite superato»', type: 'number', icon: '⏱️', section: 'limits' },
   nsfw_default: { label: 'Foto NSFW', description: 'I comandi foto rispondono in tutti i gruppi', type: 'toggle', icon: '🔞', section: 'features' },
   ai_replies: { label: 'Risposte AI', description: 'Quando lo tagghi o gli rispondi, risponde con l\'intelligenza artificiale', type: 'toggle', icon: '🧠', section: 'features' },
   tg_time: { label: 'Ora del TG', description: 'Quando va in onda il TG del gruppo, ora italiana', type: 'time', icon: '📺', section: 'features' },

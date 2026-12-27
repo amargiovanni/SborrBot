@@ -13,6 +13,21 @@ export const CALCIO_PATTERN = new RegExp(
 export const EX_PATTERN = /\b(?:la mia ex|il mio ex|mia ex|mio ex|ex ragazza|ex fidanzata|ex fidanzato|ex moglie|ex marito|ex morosa|ex moroso)\b/i;
 export const TERAPIA_PATTERN = /\b(?:terapia|psicologo|psicologa|psichiatra|psicanalisi|psicanalista|vado dallo psicologo|seduta dallo psicologo|lo psicologo)\b/i;
 
+// Everyday words the bot butts in on. Accented endings need a lookahead: \b
+// does not see a boundary after "ì".
+export const INTER_PATTERN = /\b(?:inter|interista|interisti|nerazzurr[oi])\b/i;
+export const LUNEDI_PATTERN = /\bluned[iì](?![a-zà-ÿ])/i;
+export const VENERDI_PATTERN = /\b(?:venerd[iì](?![a-zà-ÿ])|weekend\b|fine settimana\b)/i;
+export const LAVORO_PATTERN = /\b(?:lavoro|lavorare|ufficio|riunione|il capo|il mio capo|straordinari|smart working)\b/i;
+export const SOLDI_PATTERN = /\b(?:soldi|stipendio|bolletta|bollette|mutuo|bancomat|sono povero|sono povera)\b/i;
+export const ALCOL_PATTERN = /\b(?:birra|birre|birretta|vino|spritz|gin tonic|ubriaco|ubriaca|sbronza)\b/i;
+export const CALCETTO_PATTERN = /\bcalcetto\b/i;
+export const SESSO_PATTERN = /\b(?:sesso|scopare|scopata|trombare|trombata)\b/i;
+export const CESSO_PATTERN = /\b(?:cesso|cagare|cagata|cacca|diarrea|scoreggia)\b/i;
+export const TRAFFICO_PATTERN = /\b(?:traffico|parcheggio|autovelox|multa)\b/i;
+export const VEGANI_PATTERN = /\b(?:vegan[oiae]|vegetarian[oiae]|tofu|seitan)\b/i;
+export const FANTACALCIO_PATTERN = /\b(?:fantacalcio|fantamercato)\b/i;
+
 // A message counts as capslock shouting when it has at least 10 letters
 // and at least 70% of them are uppercase.
 export function isCapslock(text: string): boolean {

@@ -81,3 +81,15 @@ describe('broadcast queue', () => {
     expect(new Set(calls.map((c) => c.body.chat_id)).size).toBe(total);
   });
 });
+
+describe('nuovi trigger', () => {
+  it('ogni categoria nuova ha almeno dieci frasi', async () => {
+    const { results } = await env.DB.prepare(
+      `SELECT c.slug, COUNT(t.id) AS n FROM categories c LEFT JOIN text_responses t ON t.category_id = c.id
+       WHERE c.slug IN ('anti-inter','lunedi','venerdi','lavoro','soldi','alcol','calcetto','sesso','cesso','traffico','vegani','fantacalcio')
+       GROUP BY c.id`
+    ).all<{ slug: string; n: number }>();
+    expect(results).toHaveLength(12);
+    for (const row of results) expect(row.n, row.slug).toBeGreaterThanOrEqual(10);
+  });
+});

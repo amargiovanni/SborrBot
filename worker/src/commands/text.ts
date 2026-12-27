@@ -6,6 +6,7 @@ import { mdv2, mdv2raw, templateToV2 } from '../utils/markdown';
 import {
   JUVE_PATTERN, LAMENTI_PATTERN, BESTEMMIA_PATTERN, NAPOLI_PATTERN,
   ROMA_PATTERN, LAZIO_PATTERN, MILAN_PATTERN, EX_PATTERN, TERAPIA_PATTERN,
+  INTER_PATTERN, LUNEDI_PATTERN, VENERDI_PATTERN, LAVORO_PATTERN, SOLDI_PATTERN, ALCOL_PATTERN, CALCETTO_PATTERN, SESSO_PATTERN, CESSO_PATTERN, TRAFFICO_PATTERN, VEGANI_PATTERN, FANTACALCIO_PATTERN,
 } from '../patterns';
 
 interface CommandResult {
@@ -136,6 +137,19 @@ const PATTERNS: { pattern: RegExp; slug: string; hasTarget: boolean; useSenderNa
     hasTarget: false,
     useSenderName: true,
   },
+  // Parole di tutti i giorni (auto-trigger). Restano in fondo: i comandi vincono.
+  { pattern: INTER_PATTERN, slug: 'anti-inter', hasTarget: false, useSenderName: true },
+  { pattern: LUNEDI_PATTERN, slug: 'lunedi', hasTarget: false, useSenderName: true },
+  { pattern: VENERDI_PATTERN, slug: 'venerdi', hasTarget: false, useSenderName: true },
+  { pattern: LAVORO_PATTERN, slug: 'lavoro', hasTarget: false, useSenderName: true },
+  { pattern: SOLDI_PATTERN, slug: 'soldi', hasTarget: false, useSenderName: true },
+  { pattern: ALCOL_PATTERN, slug: 'alcol', hasTarget: false, useSenderName: true },
+  { pattern: CALCETTO_PATTERN, slug: 'calcetto', hasTarget: false, useSenderName: true },
+  { pattern: SESSO_PATTERN, slug: 'sesso', hasTarget: false, useSenderName: true },
+  { pattern: CESSO_PATTERN, slug: 'cesso', hasTarget: false, useSenderName: true },
+  { pattern: TRAFFICO_PATTERN, slug: 'traffico', hasTarget: false, useSenderName: true },
+  { pattern: VEGANI_PATTERN, slug: 'vegani', hasTarget: false, useSenderName: true },
+  { pattern: FANTACALCIO_PATTERN, slug: 'fantacalcio', hasTarget: false, useSenderName: true },
 ];
 
 async function handleOroscopo(text: string, chatId: string, env: Env, api: TelegramApi): Promise<CommandResult> {

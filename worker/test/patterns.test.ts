@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   JUVE_PATTERN, CALCIO_PATTERN, NAPOLI_PATTERN, EX_PATTERN, isCapslock,
+  LUNEDI_PATTERN, VENERDI_PATTERN, INTER_PATTERN, CESSO_PATTERN, LAVORO_PATTERN,
 } from '../src/patterns';
 
 describe('trigger patterns', () => {
@@ -43,5 +44,16 @@ describe('isCapslock', () => {
   });
   it('handles accented uppercase', () => {
     expect(isCapslock('PERCHÉ NON RISPONDI')).toBe(true);
+  });
+});
+
+describe('nuovi trigger', () => {
+  it('riconosce le parole accentate e non le parole che le contengono', () => {
+    expect(LUNEDI_PATTERN.test('odio il lunedì!')).toBe(true);
+    expect(VENERDI_PATTERN.test('è venerdi')).toBe(true);
+    expect(INTER_PATTERN.test('forza inter')).toBe(true);
+    expect(INTER_PATTERN.test('un intervento internazionale')).toBe(false);
+    expect(CESSO_PATTERN.test('è successo un casino')).toBe(false);
+    expect(LAVORO_PATTERN.test('ricominciamo da capo')).toBe(false);
   });
 });

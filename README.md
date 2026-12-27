@@ -24,7 +24,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/licenza-MIT-lightgrey" alt="MIT"></a>
 </p>
 
-**Il bot Telegram piu sborrante che esista.** Ispirato al leggendario SpacoBot, ma piu cattivo, piu scurrile, piu bastardo e con un pannello admin che manco la NASA. Sotto il cofano: due Cloudflare Worker, un database D1, un bucket R2, una coda di broadcast fatta in casa e **71 test** che girano dentro `workerd`. Il tutto sul piano Free, perche le porcherie si fanno gratis.
+**Il bot Telegram piu sborrante che esista.** Ispirato al leggendario SpacoBot, ma piu cattivo, piu scurrile, piu bastardo e con un pannello admin che manco la NASA. Sotto il cofano: due Cloudflare Worker, un database D1, un bucket R2, un cervello su Workers AI, una coda di broadcast fatta in casa e **71 test** che girano dentro `workerd`. Il tutto sul piano Free, perche le porcherie si fanno gratis.
 
 **Sito**: [sborrbot.soapboxmargio.workers.dev](https://sborrbot.soapboxmargio.workers.dev)
 
@@ -301,6 +301,7 @@ Il cron gira **ogni minuto** per controllare se ci sono messaggi da sparare. Pre
 | `/foto` | Lista categorie foto |
 | `/audio` | Lista categorie audio |
 | `/sticker` | Lista categorie sticker |
+| `/ai on` · `/ai off` | Accende o spegne le risposte AI nel gruppo |
 | `/privacy` | Informativa privacy (GDPR Art. 13). Si, pure il bot delle bestemmie rispetta il GDPR |
 | `/mydata` | Visualizza i tuoi dati (GDPR Art. 15). Scopri quante volte hai scritto "fica" |
 | `/deleteme` | Cancella tutti i tuoi dati (GDPR Art. 17). Diritto all'oblio, come se non fossi mai esistito |
@@ -327,6 +328,7 @@ flowchart LR
     end
 
     BOT -- Bot API --> TG
+    BOT -- "tag e risposte" --> AI[Workers AI<br/>Gemma 4 26B]
     BOT -- meteo --> OWM([OpenWeatherMap])
 ```
 
@@ -339,6 +341,7 @@ Due Worker separati, stesso database e stesso bucket. Il bot non sa che esiste i
 | **Database** | D1 (SQLite), migrazioni SQL versionate |
 | **Media** | R2, bucket privato, niente URL pubblici |
 | **Auth** | Sessioni su D1, Turnstile, rate limit sul login |
+| **AI** | Workers AI, quota gratuita |
 | **Messaggi** | Telegram MarkdownV2 |
 | **Test** | Vitest + `@cloudflare/vitest-plugin` (bot), Vitest (pannello) |
 | **CI** | GitHub Actions con action pinnate per SHA, `npm audit`, Dependabot |
@@ -375,6 +378,8 @@ L'ordine del dispatcher (`worker/src/bot.ts`), primo che prende vince:
 4. **media** (audio e foto, spegnibili dal pannello)
 5. **sticker**
 6. **CAPSLOCK**, l'ultima spiaggia
+
+Se il messaggio e' rivolto al bot (tag, risposta o chat privata) e non e' un comando, va dritto all'AI.
 
 ## Le decisioni tecniche, cioe la roba bella
 
@@ -419,7 +424,7 @@ Al primo invio il file parte da R2 e Telegram restituisce un `telegram_file_id`,
 
 ### Mobile first davvero
 
-Sotto i 768px le tabelle diventano schede, le categorie chip scorrevoli, le finestre fogli che salgono dal basso, e c'e' una tab bar a portata di pollice. Campi a 16px, cosi iOS non zooma a caso.
+Sotto i 768px le tabelle diventano schede, le categorie chip scorrevoli, le finestre fogli che salgono dal basso, e c'e' un dock in basso con il tasto 💥 che apre tutte le sezioni. Campi a 16px, cosi iOS non zooma a caso.
 
 ## Messaggi e orari
 
@@ -436,7 +441,8 @@ erDiagram
     categories { text slug text type int is_active }
     text_responses { text content int is_active }
     media { text r2_key text telegram_file_id }
-    groups { text telegram_chat_id int is_active int is_banned }
+    groups { text telegram_chat_id int is_active int is_banned int ai_enabled }
+    ai_usage { text telegram_user_id text outcome int tokens_in int tokens_out }
     command_logs { text telegram_user_id text command text created_at }
     bot_config { text key text value }
     sessions { text token "solo hash SHA-256" text expires_at }
@@ -444,7 +450,7 @@ erDiagram
     broadcast_queue { text chat_id text message_text }
 ```
 
-10 tabelle, piu `d1_migrations` di Wrangler. Le 2000+ frasi arrivano con le migrazioni. I file media **non sono nel repo**: si caricano dal pannello.
+11 tabelle, piu `d1_migrations` di Wrangler. Le 2500+ frasi arrivano con le migrazioni. I file media **non sono nel repo**: si caricano dal pannello.
 
 Chiavi di `bot_config` che il bot legge davvero:
 
@@ -453,17 +459,19 @@ Chiavi di `bot_config` che il bot legge davvero:
 | `rate_limit_per_minute` | Comandi al minuto per utente. `0` = nessun limite. Gli slash sono sempre esenti |
 | `nsfw_default` | `false` spegne le foto in tutti i gruppi |
 | `audio_default` | `false` spegne gli audio in tutti i gruppi |
+| `ai_replies` | `false` spegne l'AI ovunque |
 
 ## Il pannello
 
 | Sezione | Che ci fai |
 |---------|------------|
 | **Dashboard** | Comandi, gruppi attivi, trend, classifiche. Numeri per sentirti un CEO della merda |
+| **AI** | Neuroni bruciati oggi, risposte, gruppi e utenti che consumano di piu |
 | **Testi** | Frasi per categoria, placeholder `{name}`, `{name1}`, `{name2}`, import massivo fino a 500 |
 | **Audio / Foto** | Upload su R2, max 50MB per file |
 | **Sticker** | Si aggiungono col `file_id` di Telegram |
 | **Categorie** | Crea, rinomina, spegni |
-| **Gruppi** | Pausa e ban |
+| **Gruppi** | Pausa, ban e interruttore AI per gruppo |
 | **Log** | Chi ha chiesto cosa, dove e quando |
 | **Scheduler** | Broadcast una tantum, giornalieri, settimanali |
 | **Impostazioni** | Le chiavi qui sopra |
@@ -482,7 +490,7 @@ Ricerca globale con `⌘K` da desktop o la lente da telefono.
 | `GET /api/content/serve-media` · `DELETE /api/content/media` | Anteprima e cancellazione media |
 | `POST /api/content/stickers` | Sticker |
 | `POST` `PUT` `DELETE /api/categories` | Categorie |
-| `PUT /api/groups` | Stato dei gruppi |
+| `PUT /api/groups` | Stato dei gruppi e AI |
 | `GET` `POST` `PUT` `DELETE /api/scheduler` | Messaggi programmati |
 | `PUT /api/config` | Impostazioni |
 | `GET /api/search?q=` | Ricerca (min 2 caratteri) |
@@ -512,7 +520,9 @@ Trovato un buco? [`security.txt`](backoffice/public/.well-known/security.txt), e
 
 Il bot delle bestemmie piu GDPR-consapevole del pianeta.
 
-**Raccoglie**: ID utente Telegram, username pubblico, comando, orario, ID del gruppo.
+**Raccoglie**: ID utente Telegram, username pubblico, comando, orario, ID del gruppo. Per le risposte AI anche l'esito e i token consumati, mai il testo.
+
+**Intelligenza artificiale**: il messaggio rivolto al bot passa da Cloudflare Workers AI per generare la risposta. Non viene salvato e non addestra modelli.
 
 | Comando | GDPR | Cosa fa |
 |---------|------|---------|
@@ -533,7 +543,7 @@ SborrBot/
 │   │   ├── patterns.ts      # regex dei trigger
 │   │   ├── commands/        # slash, text, media, sticker, control
 │   │   ├── middleware/      # gruppo attivo, log
-│   │   ├── services/        # db, telegram, storage, weather
+│   │   ├── services/        # db, ai, telegram, storage, weather
 │   │   └── utils/markdown.ts
 │   ├── test/
 │   └── wrangler.jsonc
@@ -613,6 +623,7 @@ Il deploy e' **manuale**: fare merge non pubblica niente.
 | Sintomo | Guarda qui |
 |---------|------------|
 | Il bot non risponde | `npx wrangler tail sborrbot-worker`; webhook registrato? gruppo in pausa o bannato? |
+| Il bot non fa l'AI | `/ai` nel gruppo, interruttore in Regole, quota del giorno nella pagina AI |
 | Risponde solo agli slash | L'utente ha superato `rate_limit_per_minute` |
 | `403` sul webhook | `BOT_SECRET` diverso da quello registrato: rifai `/register` |
 | Login "non configurato" | Manca un secret del Worker `sborrbot` |
@@ -627,7 +638,7 @@ Ti aspettavi spaghetti code scritto alle 3 di notte? Ciccati **71 test**.
 
 | Suite | Quanti | Come |
 |-------|--------|------|
-| **Bot** | 50 | Dentro `workerd`, D1 vero con tutte le migrazioni applicate. Telegram finto, database no |
+| **Bot** | 62 | Dentro `workerd`, D1 vero con tutte le migrazioni applicate. Telegram finto, database no |
 | **Pannello** | 9 | Security header su ogni risposta (redirect compresi) e login che fallisce come deve |
 
 ```bash
@@ -643,10 +654,10 @@ Su ogni PR la CI fa typecheck, test, build e audit. `main` e' protetto: se e' ro
 | Cosa | Quanto |
 |------|--------|
 | Comandi | 50+ |
-| Frasi precaricate | 2000+ |
+| Frasi precaricate | 2500+ |
 | Worker | 2 |
-| Tabelle | 10 |
-| Migrazioni | 18 file |
+| Tabelle | 11 |
+| Migrazioni | 20 file |
 | Test | 71 |
 | Consegne broadcast al minuto | 25 |
 | Giorni di memoria dei log | 90 |
@@ -682,4 +693,4 @@ MIT License — fai quello cazzo che vuoi. Vedi [LICENSE](LICENSE).
 
 ---
 
-*Fatto con amore, bestemmie, 2000+ frasi di insulti, 71 test automatici e tanto caffe. Powered by Cloudflare Workers, D1 e R2. Infrastruttura enterprise al servizio della cazzata, con la CI che veglia sulle bestemmie.*
+*Fatto con amore, bestemmie, 2500+ frasi di insulti, 71 test automatici e tanto caffe. Powered by Cloudflare Workers, D1 e R2. Infrastruttura enterprise al servizio della cazzata, con la CI che veglia sulle bestemmie.*

@@ -11,9 +11,21 @@
     "dev:worker": "cd worker && npx wrangler dev",
     "dev:backoffice": "cd backoffice && npm run dev",
     "deploy:worker": "cd worker && npx wrangler deploy",
-    "deploy:backoffice": "cd backoffice && npm run build",
+    "deploy:backoffice": "npm run deploy -w backoffice",
     "db:migrate:local": "cd worker && npx wrangler d1 migrations apply sborrbot-db --local",
     "db:migrate:remote": "cd worker && npx wrangler d1 migrations apply sborrbot-db --remote",
-    "test": "npm run test -w worker"
+    "test": "npm run test -w worker && npm run test -w backoffice"
+  },
+  "overrides": {
+    "sharp": "^0.35.6",
+    "zod": "^4.6.6",
+    "ws": "^8.23.1",
+    "css-select": "^7.0.0",
+    "css-what": "^8.0.1",
+    "domutils": "^4.0.3",
+    "undici": "^8.13.1"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
   }
 }

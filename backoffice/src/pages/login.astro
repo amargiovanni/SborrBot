@@ -1,6 +1,6 @@
 ---
+import { env } from 'cloudflare:workers';
 import Layout from '../layouts/Layout.astro';
-const env = (Astro.locals as any).runtime?.env;
 const turnstileSiteKey: string = env?.TURNSTILE_SITE_KEY ?? '';
 ---
 

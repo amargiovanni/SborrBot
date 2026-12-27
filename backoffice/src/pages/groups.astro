@@ -1,8 +1,8 @@
 ---
+import { env } from 'cloudflare:workers';
 import Layout from '../layouts/Layout.astro';
 import { getGroups, getGroupStats } from '../lib/db';
 
-const env = (Astro.locals as any).runtime?.env;
 const url = new URL(Astro.request.url);
 const page = Number(url.searchParams.get('page')) || 1;
 

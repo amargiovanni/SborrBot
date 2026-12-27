@@ -20,7 +20,7 @@ Insulta i tuoi amici, mandali affanculo con stile, bestemmia come Germano Moscon
 
 E non e mica scritto col culo: **40 test automatici**, CI su GitHub Actions con branch protection, messaggi in **MarkdownV2** con escaping certificato a prova di 400, e retry automatico quando Telegram fa il prezioso col rate limit. Il codice delle bestemmie piu ingegnerizzato d'Europa.
 
-**Landing page**: [sborrbot.pages.dev](https://sborrbot.pages.dev)
+**Landing page**: [sborrbot.soapboxmargio.workers.dev](https://sborrbot.soapboxmargio.workers.dev)
 
 ---
 
@@ -494,7 +494,7 @@ Il pannello admin e una figata. Dark theme, sidebar, tutto responsive. Piu bello
 
 ### Come accedere
 
-1. Vai su `https://sborrbot.pages.dev/login`
+1. Vai su `https://sborrbot.soapboxmargio.workers.dev/login`
 2. Inserisci le credenziali configurate nelle environment variables
 3. Supera il CAPTCHA Turnstile (si, pure per entrare nel pannello delle bestemmie serve il CAPTCHA)
 4. Goditi il pannello

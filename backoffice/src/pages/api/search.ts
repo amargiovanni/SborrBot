@@ -1,8 +1,8 @@
+import { env } from 'cloudflare:workers';
 import type { APIRoute } from 'astro';
 import { globalSearch } from '../../lib/db';
 
-export const GET: APIRoute = async ({ request, locals }) => {
-  const env = (locals as any).runtime?.env;
+export const GET: APIRoute = async ({ request }) => {
   if (!env?.DB) return new Response('Server error', { status: 500 });
 
   const url = new URL(request.url);

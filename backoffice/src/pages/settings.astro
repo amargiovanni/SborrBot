@@ -1,8 +1,8 @@
 ---
+import { env } from 'cloudflare:workers';
 import Layout from '../layouts/Layout.astro';
 import { getBotConfig } from '../lib/db';
 
-const env = (Astro.locals as any).runtime?.env;
 let config: any[] = [];
 
 if (env?.DB) {

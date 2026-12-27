@@ -1,6 +1,9 @@
 import { describe, expect, test, vi } from 'vitest';
 
 const validateSession = vi.fn();
+// The DB binding now comes from `cloudflare:workers`, stubbed per test.
+const env = vi.hoisted(() => ({ DB: {} as unknown }));
+vi.mock('cloudflare:workers', () => ({ env }));
 vi.mock('../lib/auth', () => ({
   validateSession: (...args: unknown[]) => validateSession(...args),
 }));
@@ -13,17 +16,15 @@ const REQUIRED_HEADERS = ['X-Frame-Options', 'Content-Security-Policy', 'Strict-
 interface ContextOptions {
   path: string;
   sessionToken?: string;
-  db?: unknown;
 }
 
-function makeContext({ path, sessionToken, db = {} }: ContextOptions) {
+function makeContext({ path, sessionToken }: ContextOptions) {
   return {
     request: new Request(`https://backoffice.example${path}`),
     cookies: {
       get: (name: string) => (name === 'session' && sessionToken ? { value: sessionToken } : undefined),
       delete: vi.fn(),
     },
-    locals: { runtime: { env: { DB: db } } },
     redirect: (location: string) => new Response(null, { status: 302, headers: { Location: location } }),
   } as any;
 }

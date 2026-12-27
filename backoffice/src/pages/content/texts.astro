@@ -1,8 +1,8 @@
 ---
+import { env } from 'cloudflare:workers';
 import Layout from '../../layouts/Layout.astro';
 import { getCategoriesWithCounts, getTextResponses } from '../../lib/db';
 
-const env = (Astro.locals as any).runtime?.env;
 const url = new URL(Astro.request.url);
 const categoryId = Number(url.searchParams.get('category')) || 0;
 const page = Number(url.searchParams.get('page')) || 1;
@@ -206,7 +206,11 @@ function formatDate(dateStr: string) {
     </div>
   </div>
 
-  <script define:vars={{ categoryId }}>
+  <div id="page-data" data-category-id={categoryId} hidden></div>
+
+  <script>
+    const categoryId = Number(document.getElementById('page-data')?.dataset.categoryId);
+
     // Ricerca categorie
     document.getElementById('catSearch')?.addEventListener('input', (e) => {
       const query = e.target.value.toLowerCase();

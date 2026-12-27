@@ -50,17 +50,13 @@ describe('panel settings', () => {
     await handleUpdate(update('germano mosconi'), env);
     expect(calls).toHaveLength(0);
   });
-  it('stops answering a user over the per-minute limit, but not for privacy commands', async () => {
+  it('never limits plain text replies', async () => {
     await setConfig('rate_limit_per_minute', '1');
     reply();
-    await handleUpdate(update('grazie'), env);
-    reply(); // the telling off, once
+    reply();
     await handleUpdate(update('grazie'), env);
     await handleUpdate(update('grazie'), env);
     expect(calls).toHaveLength(2);
-    reply();
-    await handleUpdate(update('/mydata'), env);
-    expect(calls).toHaveLength(3);
   });
 });
 

@@ -60,6 +60,46 @@ export const THEMES: Record<string, { subjects: string[]; scenes: string[]; capt
     scenes: ['on an overcrowded Italian beach with no people in focus', 'on a motorway in August', 'at a sad campsite', 'next to a closed kiosk'],
     captions: ['Le tue ferie, poveraccio.', 'Tutto compreso, anche la merda.', 'Saluti da Stocazzo Marina.', 'Sei ore di coda per questo, porcoddio.', 'Relax un cazzo.'],
   },
+  vomito: {
+    subjects: ['a green cartoon goblin vomiting a rainbow of spaghetti', 'a seasick cartoon frog hugging a bucket', 'a toilet bowl wearing a party hat next to a huge colourful puddle', 'a dizzy cartoon octopus throwing up confetti soup', 'a queasy stuffed bear beside an overflowing bucket'],
+    scenes: ['on a nightclub floor', 'on the back seat of a taxi', 'on a ferry deck in a storm', 'on an expensive white carpet'],
+    captions: ['La tua serata, riassunta.', 'Reggi l’alcol come un neonato, coglione.', 'Era meglio l’ultimo shottino, eh?', 'Pulisci tu, porcoddio.', 'Il kebab è tornato a salutare.'],
+  },
+  'piedi-di-merda': {
+    subjects: ['enormous hairy green ogre feet with black toenails', 'filthy troll feet in rotting flip-flops', 'a pair of mouldy slippers with mushrooms and flies', 'gnarled monster feet with a cheese wedge between the toes', 'a swamp creature foot soaking in a basin of brown water'],
+    scenes: ['resting on a dinner table', 'on a train seat', 'on an office desk', 'on a restaurant tablecloth'],
+    captions: ['Questo ti meriti, porco.', 'Altro che décolleté, stronzo.', 'Annusa, feticista di merda.', 'Il tuo pediatra si è licenziato.', 'Gorgonzola DOP.'],
+  },
+  frigo: {
+    subjects: ['an open fridge with a furry mould creature living inside', 'a forgotten tupperware with tentacles', 'a salad turned into a slimy swamp monster', 'a yogurt pot with angry little eyes', 'a mouldy lasagna wearing glasses'],
+    scenes: ['in a student flat kitchen', 'under a flickering fridge light', 'on a sticky kitchen counter'],
+    captions: ['Il tuo frigo, animale.', 'Scaduto come te.', 'Ormai paga l’affitto.', 'Pulisci, porcoddio.', 'La cena di stasera, se non ti muovi.'],
+  },
+  inferno: {
+    subjects: ['a long queue of exhausted cartoon sinners holding numbered tickets', 'a bored devil stamping forms behind a post office window', 'cartoon skeletons stuck in an endless traffic jam', 'a damned soul assembling flat pack furniture forever', 'a small devil explaining a tax return to a crying skeleton'],
+    scenes: ['in hell surrounded by flames', 'in an infernal waiting room with lava', 'in a burning government office'],
+    captions: ['Ti aspettano, stronzo.', 'Il tuo posto è il numero 4.812.', 'Girone degli scassacazzi.', 'Modulo compilato male. Ancora.', 'Peggio delle poste, quasi.'],
+  },
+  santi: {
+    subjects: ['an invented cartoon saint with a golden halo holding a toilet roll', 'a plump invented patron saint of parking blessing a tiny car', 'an invented saint of hangovers holding an ice pack and a halo', 'a solemn invented saint holding a kebab like a relic', 'a holy glowing coffee machine with a halo'],
+    scenes: ['painted like a cheap vintage holy card with ornate golden frame', 'in a kitsch stained glass window', 'in a gaudy roadside shrine with plastic flowers'],
+    captions: ['San Cagotto, prega per noi.', 'Madonna del Parcheggio, trovami un posto, porcoddio.', 'Sant’Ubriacone martire.', 'Protettore dei coglioni: cioè il tuo.', 'Miracolo: hai pagato da bere.'],
+  },
+  'morte-scema': {
+    subjects: ['a skeleton waiting on a park bench with a phone, covered in cobwebs', 'a skeleton stuck inside a vending machine', 'a cartoon grim reaper slipping on a banana peel', 'a blank tombstone shaped like a beer bottle', 'a skeleton still holding a fishing rod in a dry bathtub'],
+    scenes: ['in a foggy cartoon graveyard', 'at a bus stop', 'in a dusty living room'],
+    captions: ['Aspettava il tuo bonifico.', 'Qui giace uno che ha detto «reggo».', 'Morto come il tuo gruppo.', 'Ha letto fino in fondo le tue cazzate.', 'Riposa in pace, coglione.'],
+  },
+  'mostri-disco': {
+    subjects: ['a sweaty one-eyed cartoon monster in a sequin jacket', 'a hairy swamp creature dancing badly', 'a melting-faced alien in a tracksuit holding a plastic cup', 'a troll DJ with three teeth', 'a blob monster in a shiny shirt trying to look cool'],
+    scenes: ['on a neon dance floor at four in the morning', 'under a disco ball', 'at a sticky nightclub bar', 'outside a club at dawn'],
+    captions: ['Chi ti sei limonato ieri, dopo gli occhiali.', 'Il tuo amico che «regge».', 'PR della serata, porcoddio.', 'Ha detto che ti richiama. Scappa.', 'Tu alle quattro, fenomeno.'],
+  },
+  nonne: {
+    subjects: ['a fictional cartoon grandmother with horns stirring a cauldron of ragu', 'a fictional furious cartoon granny throwing a slipper', 'a fictional cartoon granny with glowing red eyes knitting barbed wire', 'a fictional demonic cartoon granny forcing a mountain of lasagna on a terrified cat', 'a fictional cartoon granny in an apron riding a flying mop'],
+    scenes: ['in an old Italian kitchen', 'in a living room full of doilies', 'in a farmyard at midnight with candles'],
+    captions: ['Mangia, o ti maledico.', 'La ciabatta non sbaglia mai.', 'Nonna dopo la terza bestemmia tua.', 'Sei sciupato, stronzo.', 'Ragù cotto sulle anime.'],
+  },
 };
 
 const pick = <T>(list: T[]): T => list[Math.floor(Math.random() * list.length)];

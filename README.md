@@ -221,7 +221,7 @@ Impiccione e TG sono **accesi** in tutti i gruppi: `/impiccione off` e `/tg off`
 
 ### IMMAGINI NUOVE, COL TUO OK
 
-Ogni giorno il bot si inventa immagini (FLUX su Workers AI, niente persone vere e niente sesso) per `degrado`, `cibo`, `animali`, `diavolo`, `postumi`, `ufficio`, `cessi` e `ferie`, ognuna con la sua didascalia infame. Finiscono nella pagina **Proposte** del pannello: accetti o scarti, e solo quelle accettate arrivano nei gruppi. Quante al giorno si decide nelle Impostazioni.
+Ogni giorno il bot si inventa immagini (FLUX su Workers AI, niente persone vere e niente sesso) per `degrado`, `cibo`, `animali`, `diavolo`, `postumi`, `ufficio`, `cessi`, `ferie`, `vomito`, `piedi`, `frigo`, `inferno`, `santini`, `scheletro`, `discoteca` e `nonna`, ognuna con la sua didascalia infame. Finiscono nella pagina **Proposte** del pannello: accetti o scarti, e solo quelle accettate arrivano nei gruppi. Quante al giorno si decide nelle Impostazioni.
 
 ---
 
@@ -674,7 +674,7 @@ Su ogni PR la CI fa typecheck, test, build e audit. `main` e' protetto: se e' ro
 | Frasi precaricate | 2500+ |
 | Worker | 2 |
 | Tabelle | 12 |
-| Migrazioni | 23 file |
+| Migrazioni | 24 file |
 | Test | 78 |
 | Consegne broadcast al minuto | 25 |
 | Giorni di memoria dei log | 90 |

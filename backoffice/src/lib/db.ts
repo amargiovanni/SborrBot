@@ -290,16 +290,14 @@ export async function globalSearch(db: D1Database, query: string) {
   ];
 }
 
-// Workers AI price of the model used by the bot, in neurons per million tokens.
-const NEURONS_IN = 9091;
-const NEURONS_OUT = 27273;
+// Workers Free allowance; each row stores what its request cost.
 export const AI_DAILY_NEURONS = 10_000;
-const NEURONS = `(tokens_in * ${NEURONS_IN} + tokens_out * ${NEURONS_OUT}) / 1000000.0`;
+const NEURONS = 'neurons';
 
 export async function getAiStats(db: D1Database) {
   const rows = <T>(sql: string) => db.prepare(sql).all<T>().then((r) => r.results);
   const month = "created_at > datetime('now', '-30 days')";
-  const [totals, days, groups, users, recent] = await Promise.all([
+  const [totals, days, groups, users, recent, kinds] = await Promise.all([
     // The free allowance resets at 00:00 UTC, the zone created_at is stored in.
     db.prepare(`SELECT
         COALESCE(SUM(CASE WHEN date(created_at) = date('now') THEN ${NEURONS} END), 0) AS neuronsToday,
@@ -319,9 +317,11 @@ export async function getAiStats(db: D1Database) {
       FROM ai_usage u LEFT JOIN groups g ON g.telegram_chat_id = u.telegram_chat_id
       WHERE u.${month} GROUP BY u.telegram_chat_id ORDER BY count DESC LIMIT 15`),
     rows<{ name: string; count: number; neurons: number }>(`SELECT COALESCE('@' || MAX(username), 'User ' || telegram_user_id) AS name, COUNT(*) AS count, SUM(${NEURONS}) AS neurons
-      FROM ai_usage WHERE ${month} GROUP BY telegram_user_id ORDER BY count DESC LIMIT 15`),
+      FROM ai_usage WHERE ${month} AND telegram_user_id != '0' GROUP BY telegram_user_id ORDER BY count DESC LIMIT 15`),
     rows<{ created_at: string; username: string | null; title: string | null; outcome: string; neurons: number }>(`SELECT u.created_at, u.username, g.title, u.outcome, ${NEURONS} AS neurons
       FROM ai_usage u LEFT JOIN groups g ON g.telegram_chat_id = u.telegram_chat_id ORDER BY u.id DESC LIMIT 20`),
+    rows<{ kind: string; count: number; neurons: number }>(`SELECT kind, COUNT(*) AS count, SUM(${NEURONS}) AS neurons
+      FROM ai_usage WHERE ${month} GROUP BY kind ORDER BY neurons DESC`),
   ]);
-  return { totals: totals!, days, groups, users, recent };
+  return { totals: totals!, days, groups, users, recent, kinds };
 }

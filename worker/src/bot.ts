@@ -7,10 +7,18 @@ import { handleTextCommand } from './commands/text';
 import { handleMediaCommand } from './commands/media';
 import { handleStickerCommand } from './commands/sticker';
 import { handleControlCommand } from './commands/control';
-import { getRandomTextResponse, getBotSettings, countRecentCommands, countAiRepliesToday, isGroupAiEnabled, logAiUsage } from './services/db';
+import { getRandomTextResponse, getBotSettings, countRecentCommands, countAiRepliesToday } from './services/db';
 import { JUVE_PATTERN, LAMENTI_PATTERN, BESTEMMIA_PATTERN, NAPOLI_PATTERN, CALCIO_PATTERN, EX_PATTERN, TERAPIA_PATTERN, isCapslock } from './patterns';
 import { templateToV2 } from './utils/markdown';
-import { addressed, generateReply, isCommand, isSelfHarm, quotaResetLabel, AI_DAILY_PER_USER, OUT_OF_QUOTA } from './services/ai';
+import { claimChime, getGroupAi, logAiUsage, saveGroupMessage, AiKind } from './services/group-ai';
+import { sendNewscast } from './services/newscast';
+
+// Odds of butting in on an eligible message (the group cooldown applies too).
+const CHIME_ODDS_TEXT = 1 / 15;
+const CHIME_ODDS_VOICE = 1 / 5;
+const VOICE_MAX_SECONDS = 180;
+const NEWSCAST_REQUEST = /^(?:fammi (?:il|un) )?(?:tg|telegiornale)(?: del gruppo)?[\s!?.]*$|\btg del gruppo\b/i;
+import { addressed, generateReply, isCommand, isSelfHarm, quotaResetLabel, AI_DAILY_PER_USER, OUT_OF_QUOTA, transcribe, Usage } from './services/ai';
 
 interface TelegramUpdate {
   update_id: number;
@@ -18,12 +26,18 @@ interface TelegramUpdate {
   inline_query?: any;
 }
 
+interface Voice {
+  file_id: string;
+  duration: number;
+}
+
 interface TelegramMessage {
   message_id: number;
   from?: { id: number; username?: string; first_name?: string };
   chat: { id: number; type: string; title?: string };
   text?: string;
-  reply_to_message?: { text?: string; from?: { username?: string } };
+  voice?: Voice;
+  reply_to_message?: { text?: string; voice?: Voice; from?: { username?: string; first_name?: string } };
 }
 
 async function triggerAutoReaction(text: string, chatId: string, messageId: number, api: TelegramApi): Promise<void> {
@@ -46,12 +60,12 @@ async function triggerAutoReaction(text: string, chatId: string, messageId: numb
 
 export async function handleUpdate(update: TelegramUpdate, env: Env): Promise<void> {
   const message = update.message;
-  if (!message?.text) return;
+  if (!message?.text && !message?.voice) return;
 
   const chatId = String(message.chat.id);
   const userId = String(message.from?.id ?? 0);
   const username = message.from?.username ?? null;
-  const text = message.text.trim();
+  const text = message.text?.trim() ?? '';
   const chatType = message.chat.type;
   const chatTitle = message.chat.title ?? null;
 
@@ -78,40 +92,108 @@ export async function handleUpdate(update: TelegramUpdate, env: Env): Promise<vo
   const { direct, prompt } = addressed(text, chatType, repliedTo);
   const harm = !text.startsWith('/') && isSelfHarm(text);
 
-  // Answers a message aimed at the bot with the model; canned phrases cover a
-  // spent allowance, errors and the per-user cap.
-  const answerWithAi = async () => {
-    if (!settings.ai || !env.AI || !(await isGroupAiEnabled(env.DB, chatId))) return;
-    let usage: { in: number; out: number } | null = null;
-    let capped = false;
+  // One measured AI answer. Aimed at the bot, canned phrases cover a spent
+  // allowance, errors and the per-user cap; uninvited, it stays quiet instead.
+  async function speak(said: string, speaker: string, kind: AiKind, previous?: string, spent?: Usage) {
+    let usage: Usage | null = null;
     let reply: string | typeof OUT_OF_QUOTA | null = null;
+    let capped = false;
     if (harm || (await countAiRepliesToday(env.DB, userId)) < AI_DAILY_PER_USER) {
-      const previous = repliedTo ? message.reply_to_message?.text : undefined;
-      reply = await generateReply(env.AI, { sender: senderName, prompt, previous }, (tokensIn, tokensOut) => {
-        usage = { in: tokensIn, out: tokensOut };
-      });
+      const mode = kind === 'voice' ? 'voice' : kind === 'chime' ? 'chime' : 'reply';
+      reply = await generateReply(env.AI!, { sender: speaker, prompt: said, previous, mode }, (u) => { usage = u; });
     } else {
       capped = true;
     }
-    const outcome = reply === OUT_OF_QUOTA ? 'quota' : usage ? 'ok' : capped ? 'cap' : 'error';
-    const spent = (usage ?? { in: 0, out: 0 }) as { in: number; out: number };
-    await logAiUsage(env.DB, chatId, userId, username, outcome, spent.in, spent.out).catch((e) => console.error('Failed to log AI usage:', e));
+    const measured = usage as Usage | null;
+    const outcome = reply === OUT_OF_QUOTA ? 'quota' : measured ? 'ok' : capped ? 'cap' : 'error';
+    await logAiUsage(env.DB, {
+      chatId, userId, username, kind, outcome,
+      tokensIn: measured?.tokensIn ?? 0,
+      tokensOut: measured?.tokensOut ?? 0,
+      neurons: (measured?.neurons ?? 0) + (spent?.neurons ?? 0),
+    });
     if (typeof reply === 'string') {
-      await api.sendMessage(chatId, reply, undefined, message.message_id);
+      await api.sendMessage(chatId, reply, undefined, message!.message_id);
+    } else if (kind !== 'chime') {
+      await sendCanned(reply === OUT_OF_QUOTA);
     } else {
-      const canned = await getRandomTextResponse(env.DB, reply === OUT_OF_QUOTA ? 'ai-finita' : 'insulti');
-      if (!canned) return;
-      const vars = { name: senderName, ora: quotaResetLabel() };
-      await api.sendMessage(chatId, templateToV2(canned, vars), 'MarkdownV2', message.message_id);
+      return;
     }
     await logBotCommand(env.DB, chatId, userId, username, 'keyword', 'ai', null, 'text');
-  };
+  }
+
+  async function sendCanned(outOfQuota: boolean) {
+    const canned = await getRandomTextResponse(env.DB, outOfQuota ? 'ai-finita' : 'insulti');
+    if (!canned) return;
+    const vars = { name: senderName, ora: quotaResetLabel() };
+    await api.sendMessage(chatId, templateToV2(canned, vars), 'MarkdownV2', message!.message_id);
+  }
+
+  async function aiAllowed(): Promise<boolean> {
+    return Boolean(settings.ai && env.AI && (await getGroupAi(env.DB, chatId)).ai);
+  }
+
+  async function answerWithAi() {
+    if (!(await aiAllowed())) return;
+    const previous = repliedTo ? message!.reply_to_message?.text : undefined;
+    await speak(prompt, senderName, 'reply', previous);
+  }
+
+  async function judgeVoice(voice: Voice, speaker: string, kind: 'voice' | 'chime') {
+    if (!(await aiAllowed())) return;
+    if (voice.duration > VOICE_MAX_SECONDS) {
+      if (kind === 'voice') await api.sendMessage(chatId, 'Tre minuti di vocale?! Ma fatti un podcast, porcoddio. Non lo ascolto.');
+      return;
+    }
+    if ((await countAiRepliesToday(env.DB, userId)) >= AI_DAILY_PER_USER) return;
+    const audio = await api.downloadFile(voice.file_id);
+    if (!audio) return;
+    let heard: Usage | undefined;
+    const said = await transcribe(env.AI!, audio, (u) => { heard = u; });
+    if (typeof said !== 'string') {
+      await logAiUsage(env.DB, { chatId, userId, username, kind, outcome: said === OUT_OF_QUOTA ? 'quota' : 'error', tokensIn: 0, tokensOut: 0, neurons: 0 });
+      if (kind === 'voice') await sendCanned(said === OUT_OF_QUOTA);
+      return;
+    }
+    // Nobody gets put on trial for saying they want to hurt themselves.
+    if (isSelfHarm(said) && kind === 'chime') return;
+    await speak(said, speaker, kind, undefined, heard);
+  }
 
   // Someone talking about hurting themselves gets no triggers, reactions or
   // insults: only the careful answer, and only if they are talking to the bot.
   if (harm) {
     if (direct) await answerWithAi();
     return;
+  }
+
+  // Voice notes: judged when asked (private chat or reply to the bot), and now
+  // and then uninvited where the group allows it.
+  if (message.voice) {
+    if (direct) return judgeVoice(message.voice, senderName, 'voice');
+    if (Math.random() < CHIME_ODDS_VOICE && (await claimChime(env.DB, chatId))) {
+      return judgeVoice(message.voice, senderName, 'chime');
+    }
+    return;
+  }
+  const repliedVoice = message.reply_to_message?.voice;
+  if (direct && repliedVoice && !text.startsWith('/')) {
+    return judgeVoice(repliedVoice, message.reply_to_message?.from?.first_name ?? 'Tizio', 'voice');
+  }
+
+  // Only groups with the newscast on keep what was said, for 24 hours.
+  const groupAi = chatType === 'private' ? null : await getGroupAi(env.DB, chatId);
+  if (groupAi?.tg && groupAi.ai && !direct && !text.startsWith('/')) {
+    await saveGroupMessage(env.DB, chatId, userId, senderName, text);
+  }
+  if (groupAi && (direct || /\btg del gruppo\b/i.test(text)) && NEWSCAST_REQUEST.test(prompt)) {
+    if (!settings.ai || !groupAi.ai) return;
+    if (!groupAi.tg) {
+      await api.sendMessage(chatId, 'Il TG è spento, teste di cazzo. Accendetelo con /tg on.');
+    } else {
+      await sendNewscast(env, api, chatId, { userId, username }, true);
+    }
+    return logBotCommand(env.DB, chatId, userId, username, 'keyword', 'tg', null, 'text');
   }
 
   // Fire-and-forget emoji reaction
@@ -161,4 +243,12 @@ export async function handleUpdate(update: TelegramUpdate, env: Env): Promise<vo
   }
 
   if (direct) await answerWithAi();
+
+  // Nothing matched and nobody asked: maybe butt in.
+  if (
+    !direct && groupAi?.chatter && text.split(/\s+/).length >= 4 &&
+    Math.random() < CHIME_ODDS_TEXT && (await aiAllowed()) && (await claimChime(env.DB, chatId))
+  ) {
+    await speak(text, senderName, 'chime');
+  }
 }

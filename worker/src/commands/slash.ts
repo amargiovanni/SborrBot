@@ -1,6 +1,8 @@
 import { Env } from '../types';
 import { TelegramApi } from '../services/telegram';
-import { getCategoryList, getUserStats, deleteUserData, isGroupAiEnabled, setGroupAi } from '../services/db';
+import { getCategoryList, getUserStats, deleteUserData, } from '../services/db';
+import { getGroupAi, setGroupSwitch } from '../services/group-ai';
+import { sendNewscast } from '../services/newscast';
 import { escapeMarkdownV2Code, mdv2, mdv2raw } from '../utils/markdown';
 
 interface CommandResult {
@@ -15,6 +17,24 @@ interface CommandResult {
 function categoryLine(name: string, slug: string, prefix = ''): string {
   return mdv2`• *${name}* — ${mdv2raw(prefix)}\`${mdv2raw(escapeMarkdownV2Code(slug))}\``;
 }
+
+const FEATURES: Record<string, { column: 'ai_enabled' | 'chatter_enabled' | 'tg_enabled'; key: 'ai' | 'chatter' | 'tg'; name: string; on: string; off: string }> = {
+  '/ai': {
+    column: 'ai_enabled', key: 'ai', name: 'Cervello',
+    on: '🧠 Cervello acceso. Taggatemi, teste di cazzo.',
+    off: '🪫 Cervello spento in questo gruppo. Restano gli insulti vecchia scuola. /ai on per riaccendermi.',
+  },
+  '/impiccione': {
+    column: 'chatter_enabled', key: 'chatter', name: 'Impiccione',
+    on: '👃 Da adesso mi faccio i cazzi vostri: ogni tanto mi intrometto, pure sui vocali. Quando lo faccio, quel messaggio passa dall\'AI di Cloudflare. /impiccione off per zittirmi.',
+    off: '🤐 Ok, parlo solo se mi chiamate.',
+  },
+  '/tg': {
+    column: 'tg_enabled', key: 'tg', name: 'TG del gruppo',
+    on: '📺 TG acceso: tengo da parte i vostri messaggi per 24 ore e alle 22 vi sputtano tutti. /tg per averlo subito, /tg off per spegnerlo e cancellare tutto.',
+    off: '📺 TG spento e messaggi cancellati. Codardi.',
+  },
+};
 
 export async function handleSlashCommand(
   text: string,
@@ -92,6 +112,9 @@ export async function handleSlashCommand(
         '⚙️ *Controllo:*\n' +
         '• `@SborrrrBot\\_bot qualsiasi cosa` — Ti risponde l\'AI, male\n' +
         '• `/ai on` e `/ai off` — Accende o spegne l\'AI in questo gruppo\\n' +
+        '• `/impiccione on` — Mi intrometto ogni tanto, anche sui vocali\\n' +
+        '• `/tg on` — TG del gruppo ogni sera alle 22 \\(`/tg` per averlo subito\\)\\n' +
+        '• Rispondi a un vocale taggandomi — Processo al vocale\\n' +
         '• `zitto sborrbot` — Metti in pausa\n' +
         '• `sveglia sborrbot` — Riattiva\n\n' +
         '📂 /testo /foto /audio /sticker — Liste per categoria\n' +
@@ -160,22 +183,25 @@ export async function handleSlashCommand(
       return { handled: true, command: '/sticker' };
     }
 
-    case '/ai': {
+    case '/ai':
+    case '/impiccione':
+    case '/tg': {
       if (chatType === 'private') {
-        await api.sendMessage(chatId, 'In privato il cervello è sempre acceso, porcoddio. /ai on e /ai off si usano nei gruppi.');
-        return { handled: true, command: '/ai' };
+        await api.sendMessage(chatId, 'Questo comando si usa nei gruppi, porcoddio. In privato ti rispondo sempre.');
+        return { handled: true, command: cmd };
       }
+      const feature = FEATURES[cmd];
       const arg = text.split(/\s+/)[1]?.toLowerCase();
+      const state = await getGroupAi(env.DB, chatId);
       if (arg === 'on' || arg === 'off') {
-        await setGroupAi(env.DB, chatId, arg === 'on');
-        await api.sendMessage(chatId, arg === 'on'
-          ? '🧠 Cervello acceso. Taggatemi, teste di cazzo.'
-          : '🪫 Cervello spento in questo gruppo. Restano gli insulti vecchia scuola. /ai on per riaccendermi.');
+        await setGroupSwitch(env.DB, chatId, feature.column, arg === 'on');
+        await api.sendMessage(chatId, arg === 'on' ? feature.on : feature.off);
+      } else if (cmd === '/tg' && state.tg && state.ai) {
+        await sendNewscast(env, api, chatId, { userId, username: null }, true);
       } else {
-        const on = await isGroupAiEnabled(env.DB, chatId);
-        await api.sendMessage(chatId, `In questo gruppo il mio cervello è ${on ? 'ACCESO' : 'SPENTO'}. Usa /ai on oppure /ai off.`);
+        await api.sendMessage(chatId, `${feature.name}: ${state[feature.key] ? 'ACCESO' : 'SPENTO'}. Usa ${cmd} on oppure ${cmd} off.`);
       }
-      return { handled: true, command: '/ai' };
+      return { handled: true, command: cmd };
     }
 
     case '/privacy':
@@ -186,7 +212,7 @@ export async function handleSlashCommand(
         '• Username \\(se disponibile\\)\n' +
         '• Comandi inviati e tipo di risposta\n' +
         '• Data e ora di ogni interazione\n\n' +
-        '*Intelligenza artificiale:* se mi tagghi, mi rispondi o mi scrivi in privato, quel messaggio viene elaborato da Cloudflare Workers AI per generare la risposta\\. Non viene salvato né usato per addestrare modelli\\.\n\n' +
+        '*Intelligenza artificiale:* se mi tagghi, mi rispondi o mi scrivi in privato, quel messaggio viene elaborato da Cloudflare Workers AI per generare la risposta\\. Non viene salvato né usato per addestrare modelli\\. Lo stesso vale per i vocali che mi fate giudicare\\. Con /impiccione on qualche messaggio non rivolto a me passa dall\'AI\\. Con /tg on i messaggi del gruppo restano salvati al massimo 24 ore per il telegiornale\\.\n\n' +
         '*Finalità:* funzionamento del bot e statistiche di utilizzo\\.\n' +
         '*Conservazione:* i log vengono eliminati automaticamente dopo 90 giorni\\.\n' +
         '*Base giuridica:* legittimo interesse \\(Art\\. 6\\.1\\.f GDPR\\)\\.\n\n' +

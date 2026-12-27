@@ -1,6 +1,8 @@
 import { Env } from './types';
 import { TelegramApi } from './services/telegram';
 import { handleUpdate } from './bot';
+import { processNewscasts } from './services/newscast';
+import { purgeGroupMessages } from './services/group-ai';
 import { purgeOldLogs, getDueScheduledMessages, claimScheduledMessage, enqueueBroadcast, takeDeliveries } from './services/db';
 
 const LOG_RETENTION_DAYS = 90;
@@ -43,6 +45,9 @@ export default {
       console.log(`Cron: purged ${deleted} logs older than ${LOG_RETENTION_DAYS} days`);
       return;
     }
+
+    await purgeGroupMessages(env.DB);
+    await processNewscasts(env);
 
     // Process scheduled messages (every minute)
     const sent = await processScheduledMessages(env);

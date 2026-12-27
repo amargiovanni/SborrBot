@@ -26,9 +26,11 @@ export const PUT: APIRoute = async ({ request }) => {
     binds.push(body.is_banned);
   }
 
-  if ('ai_enabled' in body) {
-    updates.push('ai_enabled = ?');
-    binds.push(body.ai_enabled ? 1 : 0);
+  for (const column of ['ai_enabled', 'chatter_enabled', 'tg_enabled']) {
+    if (column in body) {
+      updates.push(`${column} = ?`);
+      binds.push(body[column] ? 1 : 0);
+    }
   }
 
   if (updates.length === 0) {
@@ -41,6 +43,11 @@ export const PUT: APIRoute = async ({ request }) => {
   await env.DB.prepare(
     `UPDATE groups SET ${updates.join(', ')} WHERE id = ?`
   ).bind(...binds).run();
+
+  // Turning the newscast off also forgets what was stored for it.
+  if ('tg_enabled' in body && !body.tg_enabled) {
+    await env.DB.prepare('DELETE FROM group_messages WHERE telegram_chat_id = (SELECT telegram_chat_id FROM groups WHERE id = ?)').bind(id).run();
+  }
 
   return Response.json({ success: true });
 };

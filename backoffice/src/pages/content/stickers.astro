@@ -38,7 +38,7 @@ const totalPages = Math.ceil(total / 20);
     <div class="content-split flex flex-col gap-4 lg:flex-row lg:gap-6 lg:min-h-[600px]">
       <!-- Sidebar categorie -->
       <div class="cat-rail min-w-0 lg:w-56 lg:flex-shrink-0">
-        <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] sticky top-6">
+        <div class="panel sticky top-6">
           <div class="p-3 border-b border-gray-200 dark:border-gray-800">
             <input type="text" id="catSearch" placeholder="Cerca categoria..." class="input-field !py-2 text-sm" />
           </div>
@@ -71,7 +71,7 @@ const totalPages = Math.ceil(total / 20);
             </div>
 
             <!-- Add form -->
-            <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6">
+            <div class="panel p-5 md:p-6">
               <form id="addForm" class="flex gap-3 flex-wrap">
                 <input type="text" name="file_id" placeholder="Telegram file_id dello sticker" class="flex-1 min-w-[200px] input-field font-mono text-sm" />
                 <input type="text" name="caption" placeholder="Descrizione (opzionale)" class="input-field" />
@@ -85,7 +85,7 @@ const totalPages = Math.ceil(total / 20);
             </div>
 
             <!-- Lista sticker -->
-            <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] overflow-hidden">
+            <div class="panel overflow-hidden">
               {items.length > 0 ? (
                 <div class="divide-y divide-gray-200 dark:divide-gray-800">
                   {items.map((item: any) => (

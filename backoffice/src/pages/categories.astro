@@ -37,7 +37,7 @@ const grouped = Object.entries(typeConfig).map(([type, config]) => ({
     </div>
 
     {grouped.map(group => (
-      <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] overflow-hidden">
+      <div class="panel overflow-hidden">
         <div class="px-5 py-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between md:px-6">
           <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90 flex items-center gap-2">
             <span>{group.icon}</span>
@@ -49,7 +49,7 @@ const grouped = Object.entries(typeConfig).map(([type, config]) => ({
           <div class="divide-y divide-gray-200 dark:divide-gray-800">
             {group.items.map((cat: any) => (
               <div class="rounded-lg px-4 py-3 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors group flex items-center gap-4 mx-1 md:mx-2">
-                <div class="flex-1 min-w-0">
+                <div class="w-full lg:w-auto flex-1 min-w-0">
                   <div class="flex items-center gap-2">
                     <span class="text-theme-sm font-medium text-gray-800 dark:text-white/90">{cat.name}</span>
                     <code class="rounded-md bg-gray-100 px-2 py-0.5 text-theme-xs font-medium text-gray-500 dark:bg-gray-800 dark:text-gray-400">{cat.slug}</code>
@@ -61,7 +61,7 @@ const grouped = Object.entries(typeConfig).map(([type, config]) => ({
                     <p class="text-theme-xs text-gray-500 dark:text-gray-400 mt-0.5">{cat.description}</p>
                   )}
                 </div>
-                <div class="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div class="flex flex-wrap items-center gap-2 lg:opacity-0 lg:group-hover:opacity-100 focus-within:opacity-100">
                   <button data-edit={JSON.stringify({ id: cat.id, name: cat.name, description: cat.description || '', is_active: cat.is_active })}
                     class="btn-secondary text-theme-xs px-2.5 py-1">
                     Modifica
@@ -87,7 +87,7 @@ const grouped = Object.entries(typeConfig).map(([type, config]) => ({
 
   <!-- Modal Nuova/Modifica Categoria -->
   <div id="modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-sm">
-    <div class="rounded-2xl border border-gray-200 bg-white shadow-theme-xl dark:border-gray-800 dark:bg-gray-900 w-full max-w-md mx-4 p-5 md:p-6">
+    <div class="panel w-full max-w-md mx-4 p-5 md:p-6">
       <h3 id="modal-title" class="text-lg font-semibold text-gray-800 dark:text-white/90 mb-4">Nuova Categoria</h3>
       <form id="catForm" class="space-y-4">
         <input type="hidden" name="id" />

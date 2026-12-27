@@ -41,7 +41,7 @@ function getConfigBySection(sectionKey: string) {
       const sectionItems = getConfigBySection(section.key);
       if (sectionItems.length === 0) return null;
       return (
-        <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] overflow-hidden">
+        <div class="panel overflow-hidden">
           <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-800">
             <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">{section.title}</h2>
             <p class="text-theme-sm text-gray-500 dark:text-gray-400 mt-0.5">{section.description}</p>
@@ -98,7 +98,7 @@ function getConfigBySection(sectionKey: string) {
 
     <!-- Impostazioni non riconosciute -->
     {config.filter((item: any) => !configMeta[item.key]).length > 0 && (
-      <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] overflow-hidden">
+      <div class="panel overflow-hidden">
         <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-800">
           <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">Altro</h2>
           <p class="text-theme-sm text-gray-500 dark:text-gray-400 mt-0.5">Impostazioni aggiuntive</p>

@@ -68,6 +68,34 @@ export async function setGroupActive(db: D1Database, chatId: string, active: boo
     .run();
 }
 
+// Private chats have no row: AI is on there.
+export async function isGroupAiEnabled(db: D1Database, chatId: string): Promise<boolean> {
+  const group = await db.prepare('SELECT ai_enabled FROM groups WHERE telegram_chat_id = ?').bind(chatId).first<{ ai_enabled: number }>();
+  return group?.ai_enabled !== 0;
+}
+
+export async function setGroupAi(db: D1Database, chatId: string, enabled: boolean): Promise<void> {
+  await db
+    .prepare("UPDATE groups SET ai_enabled = ?, updated_at = datetime('now') WHERE telegram_chat_id = ?")
+    .bind(enabled ? 1 : 0, chatId)
+    .run();
+}
+
+export async function logAiUsage(
+  db: D1Database,
+  chatId: string,
+  userId: string,
+  username: string | null,
+  outcome: 'ok' | 'quota' | 'cap' | 'error',
+  tokensIn: number,
+  tokensOut: number
+): Promise<void> {
+  await db
+    .prepare('INSERT INTO ai_usage (telegram_chat_id, telegram_user_id, username, outcome, tokens_in, tokens_out) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(chatId, userId, username, outcome, tokensIn, tokensOut)
+    .run();
+}
+
 export async function ensureGroup(db: D1Database, chatId: string, title: string | null): Promise<void> {
   await db
     .prepare(
@@ -153,6 +181,7 @@ export async function getUserStats(db: D1Database, userId: string): Promise<{
 }
 
 export async function deleteUserData(db: D1Database, userId: string): Promise<number> {
+  await db.prepare('DELETE FROM ai_usage WHERE telegram_user_id = ?').bind(userId).run();
   const result = await db
     .prepare('DELETE FROM command_logs WHERE telegram_user_id = ?')
     .bind(userId)
@@ -161,6 +190,7 @@ export async function deleteUserData(db: D1Database, userId: string): Promise<nu
 }
 
 export async function purgeOldLogs(db: D1Database, retentionDays: number): Promise<number> {
+  await db.prepare("DELETE FROM ai_usage WHERE created_at <= datetime('now', ? || ' days')").bind(-retentionDays).run();
   const result = await db
     .prepare("DELETE FROM command_logs WHERE created_at <= datetime('now', ? || ' days')")
     .bind(-retentionDays)

@@ -17,6 +17,7 @@ beforeEach(async () => {
   await env.DB.batch([
     env.DB.prepare('DELETE FROM command_logs'),
     env.DB.prepare('DELETE FROM groups'),
+    env.DB.prepare('DELETE FROM ai_usage'),
     env.DB.prepare("UPDATE bot_config SET value = 'true' WHERE key = 'ai_replies'"),
   ]);
 });
@@ -70,6 +71,27 @@ describe('AI replies', () => {
   it('names the reset time in Italian time, summer included', () => {
     expect(quotaResetLabel(new Date('2026-12-27T10:00:00Z'))).toBe("all'una di notte");
     expect(quotaResetLabel(new Date('2027-07-01T10:00:00Z'))).toBe('alle due di notte');
+  });
+
+  it('records who asked and what it cost', async () => {
+    run.mockResolvedValue({ response: 'Vaffanculo.', usage: { prompt_tokens: 250, completion_tokens: 60 } });
+    reply();
+    await handleUpdate(update('@SborrrrBot_bot che ne pensi di questa cosa?'), withAi());
+    const row = await env.DB.prepare('SELECT telegram_chat_id, outcome, tokens_in, tokens_out FROM ai_usage').first();
+    expect(row).toEqual({ telegram_chat_id: '-55', outcome: 'ok', tokens_in: 250, tokens_out: 60 });
+  });
+
+  it('can be switched off and on again by the group', async () => {
+    reply();
+    await handleUpdate(update('/ai@SborrrrBot_bot off'), withAi());
+    await handleUpdate(update('@SborrrrBot_bot che ne pensi di questa cosa?'), withAi());
+    expect(run).not.toHaveBeenCalled();
+    expect(calls).toHaveLength(1);
+    reply();
+    reply();
+    await handleUpdate(update('/ai on'), withAi());
+    await handleUpdate(update('@SborrrrBot_bot che ne pensi di questa cosa?'), withAi());
+    expect(run).toHaveBeenCalledTimes(1);
   });
 
   it('can be switched off from the panel', async () => {

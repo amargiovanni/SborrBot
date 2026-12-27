@@ -7,7 +7,7 @@ import { handleTextCommand } from './commands/text';
 import { handleMediaCommand } from './commands/media';
 import { handleStickerCommand } from './commands/sticker';
 import { handleControlCommand } from './commands/control';
-import { getRandomTextResponse, getBotSettings, countRecentCommands, countAiRepliesToday } from './services/db';
+import { getRandomTextResponse, getBotSettings, countRecentCommands, countAiRepliesToday, isGroupAiEnabled, logAiUsage } from './services/db';
 import { JUVE_PATTERN, LAMENTI_PATTERN, BESTEMMIA_PATTERN, NAPOLI_PATTERN, CALCIO_PATTERN, EX_PATTERN, TERAPIA_PATTERN, isCapslock } from './patterns';
 import { templateToV2 } from './utils/markdown';
 import { addressed, generateReply, isCommand, isSelfHarm, quotaResetLabel, AI_DAILY_PER_USER, OUT_OF_QUOTA } from './services/ai';
@@ -81,12 +81,21 @@ export async function handleUpdate(update: TelegramUpdate, env: Env): Promise<vo
   // Answers a message aimed at the bot with the model; canned phrases cover a
   // spent allowance, errors and the per-user cap.
   const answerWithAi = async () => {
-    if (!settings.ai || !env.AI) return;
+    if (!settings.ai || !env.AI || !(await isGroupAiEnabled(env.DB, chatId))) return;
+    let usage: { in: number; out: number } | null = null;
+    let capped = false;
     let reply: string | typeof OUT_OF_QUOTA | null = null;
     if (harm || (await countAiRepliesToday(env.DB, userId)) < AI_DAILY_PER_USER) {
       const previous = repliedTo ? message.reply_to_message?.text : undefined;
-      reply = await generateReply(env.AI, { sender: senderName, prompt, previous });
+      reply = await generateReply(env.AI, { sender: senderName, prompt, previous }, (tokensIn, tokensOut) => {
+        usage = { in: tokensIn, out: tokensOut };
+      });
+    } else {
+      capped = true;
     }
+    const outcome = reply === OUT_OF_QUOTA ? 'quota' : usage ? 'ok' : capped ? 'cap' : 'error';
+    const spent = (usage ?? { in: 0, out: 0 }) as { in: number; out: number };
+    await logAiUsage(env.DB, chatId, userId, username, outcome, spent.in, spent.out).catch((e) => console.error('Failed to log AI usage:', e));
     if (typeof reply === 'string') {
       await api.sendMessage(chatId, reply, undefined, message.message_id);
     } else {
@@ -110,7 +119,7 @@ export async function handleUpdate(update: TelegramUpdate, env: Env): Promise<vo
 
   // Slash commands
   if (text.startsWith('/')) {
-    const result = await handleSlashCommand(text, chatId, userId, env, api);
+    const result = await handleSlashCommand(text, chatId, userId, env, api, chatType);
     if (result.handled) {
       await logBotCommand(env.DB, chatId, userId, username, 'slash', result.command!, null, 'text');
     }

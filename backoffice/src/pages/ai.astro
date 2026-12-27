@@ -1,0 +1,98 @@
+---
+import { env } from 'cloudflare:workers';
+import Layout from '../layouts/Layout.astro';
+import { getAiStats, AI_DAILY_NEURONS } from '../lib/db';
+
+const stats = env?.DB ? await getAiStats(env.DB) : null;
+const t = stats?.totals;
+const used = Math.round(t?.neuronsToday ?? 0);
+const percent = Math.min(100, (used / AI_DAILY_NEURONS) * 100);
+// Before the first measured reply, assume the average seen in the model tests.
+const average = t?.average || 4;
+const left = Math.max(0, Math.floor((AI_DAILY_NEURONS - used) / average));
+const n = (v: number) => Math.round(v).toLocaleString('it-IT');
+const dayMax = Math.max(1, ...(stats?.days ?? []).map((d) => d.neurons));
+const outcomes: Record<string, string> = { ok: '✅ risposta', quota: '⛽ quota finita', cap: '✋ limite utente', error: '💥 errore' };
+const when = (d: string) => new Date(d.replace(' ', 'T') + 'Z').toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' });
+const boards = [
+  { title: 'Gruppi che spremono di più', tone: 'bg-acid', rows: stats?.groups ?? [] },
+  { title: 'Utenti più assillanti', tone: 'bg-hot', rows: stats?.users ?? [] },
+];
+---
+
+<Layout title="AI">
+  <div class="space-y-7">
+    <h1>Il cervello</h1>
+
+    <section class="panel p-4">
+      <p class="font-bold">Neuroni bruciati oggi</p>
+      <p class="font-poster text-6xl leading-tight">{n(used)} <span class="text-2xl">/ {n(AI_DAILY_NEURONS)}</span></p>
+      <div class="h-5 overflow-hidden rounded-full border-[3px] border-ink" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(percent)} aria-label="Quota giornaliera usata">
+        <div class="h-full bg-hot" style={`width:${percent}%`}></div>
+      </div>
+      <p class="mt-2 text-sm font-bold">Restano circa {n(left)} risposte. Si azzera a mezzanotte UTC (l’una in Italia, le due con l’ora legale).</p>
+    </section>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      {[
+        { v: t?.today ?? 0, l: 'risposte oggi' },
+        { v: t?.week ?? 0, l: 'negli ultimi 7 giorni' },
+        { v: t?.month ?? 0, l: 'negli ultimi 30 giorni' },
+        { v: t?.users ?? 0, l: 'utenti in 30 giorni' },
+      ].map((s) => (
+        <div class="panel p-5">
+          <p class="font-poster text-4xl leading-tight">{n(s.v)}</p>
+          <p class="text-sm font-bold">{s.l}</p>
+        </div>
+      ))}
+    </div>
+
+    <p class="panel p-4 font-bold">Andate a vuoto in 30 giorni: {t?.quota ?? 0} per quota finita, {t?.cap ?? 0} per limite utente, {t?.error ?? 0} per errore.</p>
+
+    <section class="panel p-4">
+      <h2 class="text-2xl mb-3">Neuroni al giorno</h2>
+      {stats?.days.length ? (
+        <ul class="space-y-1">
+          {stats.days.slice(-14).map((d) => (
+            <li class="flex items-center gap-2 text-sm font-bold">
+              <span class="w-12 shrink-0 tabular-nums">{d.date.slice(8)}/{d.date.slice(5, 7)}</span>
+              <span class="h-4 rounded-r-full border-2 border-ink bg-zap" style={`width:${Math.max(2, (d.neurons / dayMax) * 60)}%`}></span>
+              <span class="ml-auto tabular-nums whitespace-nowrap">{n(d.neurons)} · {d.replies} risp.</span>
+            </li>
+          ))}
+        </ul>
+      ) : <p>Ancora nessuna risposta registrata.</p>}
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      {boards.map((b) => (
+        <section class="panel overflow-hidden">
+          <h2 class={`text-2xl px-4 py-2 border-b-[3px] border-ink ${b.tone}`}>{b.title}</h2>
+          <ol class="p-4 space-y-3">
+            {b.rows.map((r: any, i: number) => (
+              <li class="flex justify-between gap-3 text-sm font-bold">
+                <span class="truncate">{i + 1}. {r.name}{r.enabled === 0 && ' 🪫'}</span>
+                <span class="tabular-nums whitespace-nowrap">{r.count} · {n(r.neurons)} n.</span>
+              </li>
+            ))}
+            {!b.rows.length && <li>Ancora nessuno.</li>}
+          </ol>
+        </section>
+      ))}
+    </div>
+
+    <section class="panel p-4">
+      <h2 class="text-2xl mb-3">Ultime richieste</h2>
+      <ul class="space-y-2">
+        {stats?.recent.map((r) => (
+          <li class="flex flex-wrap justify-between gap-x-3 border-b-2 border-gray-200 pb-2 text-sm">
+            <span class="font-bold">{r.username ? `@${r.username}` : 'anonimo'} <span class="font-normal">{r.title ?? 'privato'}</span></span>
+            <span class="tabular-nums">{outcomes[r.outcome] ?? r.outcome} · {when(r.created_at)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <p class="text-sm">Per spegnere l’AI in un gruppo vai in <a class="underline font-bold" href="/groups">Gruppi</a>; per spegnerla ovunque in <a class="underline font-bold" href="/settings">Regole</a>. I messaggi non vengono salvati.</p>
+  </div>
+</Layout>

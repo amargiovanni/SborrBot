@@ -19,12 +19,12 @@
   <img src="https://img.shields.io/badge/TypeScript-bestemmie_tipizzate-3178c6?logo=typescript&logoColor=white" alt="TypeScript">
   <img src="https://img.shields.io/badge/Cloudflare_Workers-edge-f38020?logo=cloudflare&logoColor=white" alt="Cloudflare Workers">
   <img src="https://img.shields.io/badge/Astro-7-bc52ee?logo=astro&logoColor=white" alt="Astro 7">
-  <img src="https://img.shields.io/badge/test-69-22c55e" alt="69 test">
+  <img src="https://img.shields.io/badge/test-71-22c55e" alt="71 test">
   <img src="https://img.shields.io/badge/costo-0_%E2%82%AC-ff2e97" alt="0 euro">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licenza-MIT-lightgrey" alt="MIT"></a>
 </p>
 
-**Il bot Telegram piu sborrante che esista.** Ispirato al leggendario SpacoBot, ma piu cattivo, piu scurrile, piu bastardo e con un pannello admin che manco la NASA. Sotto il cofano: due Cloudflare Worker, un database D1, un bucket R2, una coda di broadcast fatta in casa e **69 test** che girano dentro `workerd`. Il tutto sul piano Free, perche le porcherie si fanno gratis.
+**Il bot Telegram piu sborrante che esista.** Ispirato al leggendario SpacoBot, ma piu cattivo, piu scurrile, piu bastardo e con un pannello admin che manco la NASA. Sotto il cofano: due Cloudflare Worker, un database D1, un bucket R2, una coda di broadcast fatta in casa e **71 test** che girano dentro `workerd`. Il tutto sul piano Free, perche le porcherie si fanno gratis.
 
 **Sito**: [sborrbot.soapboxmargio.workers.dev](https://sborrbot.soapboxmargio.workers.dev)
 
@@ -206,7 +206,8 @@ Tagga `@SborrrrBot_bot`, rispondi a un suo messaggio o scrivigli in privato: ris
 - Quota gratuita di Cloudflare (10.000 neuroni al giorno, circa 2.500 risposte), massimo 100 a testa: finita la quota, ti dice che ha finito la benzina (o che è occupato con tua madre) e che torna all'una di notte, alle due con l'ora legale. Le frasi stanno nella categoria "AI a secco" del pannello.
 - Il messaggio va al modello e non viene salvato.
 - Se qualcuno parla di farsi del male, resta sboccato ma niente insulti e niente trigger.
-- Si spegne dal pannello, voce "Risposte AI".
+- Ogni gruppo la accende o spegne con `/ai on` e `/ai off`. Dal pannello: per gruppo (pagina Gruppi) o ovunque (Regole).
+- La pagina **AI** del pannello mostra neuroni di oggi, risposte, gruppi e utenti che consumano di più.
 
 ---
 
@@ -622,7 +623,7 @@ Il deploy e' **manuale**: fare merge non pubblica niente.
 
 ## Testing e CI
 
-Ti aspettavi spaghetti code scritto alle 3 di notte? Ciccati **69 test**.
+Ti aspettavi spaghetti code scritto alle 3 di notte? Ciccati **71 test**.
 
 | Suite | Quanti | Come |
 |-------|--------|------|
@@ -646,7 +647,7 @@ Su ogni PR la CI fa typecheck, test, build e audit. `main` e' protetto: se e' ro
 | Worker | 2 |
 | Tabelle | 10 |
 | Migrazioni | 18 file |
-| Test | 69 |
+| Test | 71 |
 | Consegne broadcast al minuto | 25 |
 | Giorni di memoria dei log | 90 |
 | Segni zodiacali | 12, tutti insultati equamente |
@@ -681,4 +682,4 @@ MIT License — fai quello cazzo che vuoi. Vedi [LICENSE](LICENSE).
 
 ---
 
-*Fatto con amore, bestemmie, 2000+ frasi di insulti, 69 test automatici e tanto caffe. Powered by Cloudflare Workers, D1 e R2. Infrastruttura enterprise al servizio della cazzata, con la CI che veglia sulle bestemmie.*
+*Fatto con amore, bestemmie, 2000+ frasi di insulti, 71 test automatici e tanto caffe. Powered by Cloudflare Workers, D1 e R2. Infrastruttura enterprise al servizio della cazzata, con la CI che veglia sulle bestemmie.*

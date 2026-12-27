@@ -42,6 +42,10 @@ const time = (d: string) => new Date(d + 'Z').toLocaleTimeString('it-IT', { hour
       <p class="sticker">+{n(stats.commandsToday)} oggi</p>
     </section>
 
+    <a href="/ai" class="panel flex items-center justify-between gap-3 p-4 font-bold">
+      <span>🧠 Consumi dell’intelligenza artificiale</span><span aria-hidden="true">→</span>
+    </a>
+
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
       {[
         { v: n(stats.activeGroups), l: `gruppi attivi su ${stats.totalGroups}` },

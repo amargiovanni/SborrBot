@@ -61,6 +61,7 @@ function formatDate(dateStr: string | null) {
           <tr class="border-y border-gray-100 dark:border-gray-800">
             <th class="py-3 text-left font-medium text-gray-500 text-theme-xs dark:text-gray-400">Gruppo</th>
             <th class="py-3 text-left font-medium text-gray-500 text-theme-xs dark:text-gray-400">Stato</th>
+            <th class="py-3 text-left font-medium text-gray-500 text-theme-xs dark:text-gray-400">AI</th>
             <th class="py-3 text-left font-medium text-gray-500 text-theme-xs dark:text-gray-400">Ultimo aggiornamento</th>
             <th class="py-3 text-right font-medium text-gray-500 text-theme-xs dark:text-gray-400">Azioni</th>
           </tr>
@@ -86,6 +87,12 @@ function formatDate(dateStr: string | null) {
                     <span class="w-1.5 h-1.5 rounded-full bg-warning-500"></span> In pausa
                   </span>
                 )}
+              </td>
+              <td class="py-3">
+                <button type="button" data-ai={group.id} data-enabled={group.ai_enabled} aria-pressed={group.ai_enabled ? 'true' : 'false'}
+                  class={`chip-btn ${group.ai_enabled ? '!bg-acid' : ''}`}>
+                  {group.ai_enabled ? '🧠 Accesa' : '🪫 Spenta'}
+                </button>
               </td>
               <td class="py-3 text-theme-sm text-gray-500 dark:text-gray-400">{formatDate(group.updated_at)}</td>
               <td class="py-3 text-right">
@@ -113,7 +120,7 @@ function formatDate(dateStr: string | null) {
             </tr>
           )) : (
             <tr>
-              <td colspan="4" class="py-12 text-center">
+              <td colspan="5" class="py-12 text-center">
                 <div class="text-4xl mb-3">👥</div>
                 <p class="text-gray-500 dark:text-gray-400 font-medium">Nessun gruppo ancora registrato</p>
               </td>
@@ -144,6 +151,17 @@ function formatDate(dateStr: string | null) {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id, is_active: currentActive ? 0 : 1 }),
+        });
+        if (res.ok) window.location.reload();
+      });
+    });
+
+    document.querySelectorAll('[data-ai]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const res = await fetch('/api/groups', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: btn.getAttribute('data-ai'), ai_enabled: btn.getAttribute('data-enabled') === '1' ? 0 : 1 }),
         });
         if (res.ok) window.location.reload();
       });

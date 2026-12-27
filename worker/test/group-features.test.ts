@@ -42,6 +42,7 @@ describe('voice trial', () => {
   });
 
   it('ignores voice notes nobody asked about', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99); // no uninvited reply this time
     await handleUpdate(update({ voice }), withAi());
     expect(run).not.toHaveBeenCalled();
     expect(calls).toHaveLength(0);

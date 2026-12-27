@@ -42,14 +42,13 @@ const PHOTO_PATTERNS: { pattern: RegExp; slug: string }[] = [
   { pattern: /\bnonn[ae]\b/i, slug: 'nonne' },
 ];
 
-export const matchesMedia = (text: string): boolean => [...AUDIO_PATTERNS, ...PHOTO_PATTERNS].some(({ pattern }) => pattern.test(text));
-
 export async function handleMediaCommand(
   text: string,
   chatId: string,
   env: Env,
   api: TelegramApi,
-  enabled: { photos: boolean; audio: boolean }
+  enabled: { photos: boolean; audio: boolean },
+  overLimit: () => Promise<boolean> = async () => false
 ): Promise<CommandResult> {
   // Check audio patterns
   for (const { pattern, slug } of AUDIO_PATTERNS) {
@@ -93,6 +92,7 @@ export async function handleMediaCommand(
     const media = await getRandomMedia(env.DB, slug);
     // Nothing approved yet: let the word pass as ordinary chat.
     if (!media) continue;
+    if (await overLimit()) return { handled: true };
 
     // Use cached telegram_file_id if available
     if (media.telegram_file_id) {

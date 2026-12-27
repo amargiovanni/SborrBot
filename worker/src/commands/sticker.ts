@@ -13,8 +13,6 @@ const STICKER_PATTERNS: { pattern: RegExp; slug: string }[] = [
   { pattern: /^non ci sono$/i, slug: 'sticker-disapprovazione' },
 ];
 
-export const matchesSticker = (text: string): boolean => STICKER_PATTERNS.some(({ pattern }) => pattern.test(text));
-
 export async function handleStickerCommand(
   text: string,
   chatId: string,

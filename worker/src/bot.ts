@@ -3,9 +3,9 @@ import { TelegramApi } from './services/telegram';
 import { checkGroup } from './middleware/group-check';
 import { logBotCommand } from './middleware/logger';
 import { handleSlashCommand } from './commands/slash';
-import { handleTextCommand, matchesText } from './commands/text';
-import { handleMediaCommand, matchesMedia } from './commands/media';
-import { handleStickerCommand, matchesSticker } from './commands/sticker';
+import { handleTextCommand } from './commands/text';
+import { handleMediaCommand } from './commands/media';
+import { handleStickerCommand } from './commands/sticker';
 import { handleControlCommand } from './commands/control';
 import { getRandomTextResponse, getBotSettings, countRecentCommands, countAiRepliesToday, warnedRecently } from './services/db';
 import { JUVE_PATTERN, LAMENTI_PATTERN, BESTEMMIA_PATTERN, NAPOLI_PATTERN, CALCIO_PATTERN, EX_PATTERN, TERAPIA_PATTERN, isCapslock } from './patterns';
@@ -82,29 +82,26 @@ export async function handleUpdate(update: TelegramUpdate, env: Env): Promise<vo
   const { active } = await checkGroup(env.DB, chatId, chatType, chatTitle);
   if (!active) return;
 
-  // Per-user limit from the panel. Slash commands stay available: they carry
-  // the GDPR rights (/mydata, /deleteme).
   const settings = await getBotSettings(env.DB);
-  if (settings.perMinute > 0 && !text.startsWith('/') && (await countRecentCommands(env.DB, userId)) >= settings.perMinute) {
-    // Over the limit: tell them off once a minute, and only when they were
-    // actually asking for something, so ordinary chat is left alone.
-    const asked =
-      addressed(text, chatType, message.reply_to_message?.from?.username).direct ||
-      matchesText(text) || matchesMedia(text) || matchesSticker(text);
-    if (!asked || (await warnedRecently(env.DB, userId))) return;
-    const phrase = await getRandomTextResponse(env.DB, 'rate-limit');
-    if (!phrase) return;
-    const name = message.from?.first_name ?? message.from?.username ?? 'Tizio';
-    const vars = { name, limite: String(settings.perMinute) };
-    await api.sendMessage(chatId, templateToV2(phrase, vars), 'MarkdownV2', message.message_id);
-    await logBotCommand(env.DB, chatId, userId, username, 'keyword', 'ratelimit', null, 'text');
-    return;
-  }
 
   const senderName = message.from?.first_name ?? message.from?.username ?? 'Tizio';
   const repliedTo = message.reply_to_message?.from?.username;
   const { direct, prompt } = addressed(text, chatType, repliedTo);
   const harm = !text.startsWith('/') && isSelfHarm(text);
+
+  // The per-minute limit covers pictures and AI answers only: text replies are
+  // unlimited. Over it, the offender gets told off once a minute.
+  async function overLimit(): Promise<boolean> {
+    if (settings.perMinute <= 0 || (await countRecentCommands(env.DB, userId)) < settings.perMinute) return false;
+    if (await warnedRecently(env.DB, userId)) return true;
+    const phrase = await getRandomTextResponse(env.DB, 'rate-limit');
+    if (phrase) {
+      const vars = { name: senderName, limite: String(settings.perMinute) };
+      await api.sendMessage(chatId, templateToV2(phrase, vars), 'MarkdownV2', message!.message_id);
+      await logBotCommand(env.DB, chatId, userId, username, 'keyword', 'ratelimit', null, 'text');
+    }
+    return true;
+  }
 
   // One measured AI answer. Aimed at the bot, canned phrases cover a spent
   // allowance, errors and the per-user cap; uninvited, it stays quiet instead.
@@ -133,7 +130,8 @@ export async function handleUpdate(update: TelegramUpdate, env: Env): Promise<vo
     } else {
       return;
     }
-    await logBotCommand(env.DB, chatId, userId, username, 'keyword', 'ai', null, 'text');
+    // Uninvited replies do not count against whoever happened to be talking.
+    await logBotCommand(env.DB, chatId, userId, username, 'keyword', kind === 'chime' ? 'chime' : 'ai', null, 'text');
   }
 
   async function sendCanned(outOfQuota: boolean) {
@@ -148,13 +146,13 @@ export async function handleUpdate(update: TelegramUpdate, env: Env): Promise<vo
   }
 
   async function answerWithAi() {
-    if (!(await aiAllowed())) return;
+    if (!(await aiAllowed()) || (await overLimit())) return;
     const previous = repliedTo ? message!.reply_to_message?.text : undefined;
     await speak(prompt, senderName, 'reply', previous);
   }
 
   async function judgeVoice(voice: Voice, speaker: string, kind: 'voice' | 'chime') {
-    if (!(await aiAllowed())) return;
+    if (!(await aiAllowed()) || (kind === 'voice' && (await overLimit()))) return;
     if (voice.duration > VOICE_MAX_SECONDS) {
       if (kind === 'voice') await api.sendMessage(chatId, 'Tre minuti di vocale?! Ma fatti un podcast, porcoddio. Non lo ascolto.');
       return;
@@ -234,9 +232,12 @@ export async function handleUpdate(update: TelegramUpdate, env: Env): Promise<vo
   }
 
   // Media commands (audio, foto)
-  const mediaResult = await handleMediaCommand(command, chatId, env, api, settings);
+  const mediaResult = await handleMediaCommand(command, chatId, env, api, settings, overLimit);
   if (mediaResult.handled) {
-    await logBotCommand(env.DB, chatId, userId, username, 'keyword', mediaResult.command!, null, mediaResult.responseType!);
+    // No command: the picture was refused and the telling off is already logged.
+    if (mediaResult.command) {
+      await logBotCommand(env.DB, chatId, userId, username, 'keyword', mediaResult.command, null, mediaResult.responseType!);
+    }
     return;
   }
 

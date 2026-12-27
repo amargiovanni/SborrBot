@@ -341,8 +341,6 @@ async function handleAutopsia(target: string, chatId: string, env: Env, api: Tel
   return { handled: true, command: 'autopsia', target };
 }
 
-export const matchesText = (text: string): boolean => PATTERNS.some(({ pattern }) => pattern.test(text));
-
 export async function handleTextCommand(
   text: string,
   chatId: string,

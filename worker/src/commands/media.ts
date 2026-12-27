@@ -42,6 +42,8 @@ const PHOTO_PATTERNS: { pattern: RegExp; slug: string }[] = [
   { pattern: /\bnonn[ae]\b/i, slug: 'nonne' },
 ];
 
+export const matchesMedia = (text: string): boolean => [...AUDIO_PATTERNS, ...PHOTO_PATTERNS].some(({ pattern }) => pattern.test(text));
+
 export async function handleMediaCommand(
   text: string,
   chatId: string,

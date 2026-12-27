@@ -246,10 +246,18 @@ export async function getBotSettings(db: D1Database): Promise<{ photos: boolean;
 
 export async function countRecentCommands(db: D1Database, userId: string): Promise<number> {
   const row = await db
-    .prepare("SELECT COUNT(*) AS n FROM command_logs WHERE telegram_user_id = ? AND created_at > datetime('now', '-60 seconds')")
+    .prepare("SELECT COUNT(*) AS n FROM command_logs WHERE telegram_user_id = ? AND command != 'ratelimit' AND created_at > datetime('now', '-60 seconds')")
     .bind(userId)
     .first<{ n: number }>();
   return row?.n ?? 0;
+}
+
+export async function warnedRecently(db: D1Database, userId: string): Promise<boolean> {
+  const row = await db
+    .prepare("SELECT 1 AS x FROM command_logs WHERE telegram_user_id = ? AND command = 'ratelimit' AND created_at > datetime('now', '-60 seconds')")
+    .bind(userId)
+    .first();
+  return row !== null;
 }
 
 export async function countAiRepliesToday(db: D1Database, userId: string): Promise<number> {

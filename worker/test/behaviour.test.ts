@@ -54,11 +54,13 @@ describe('panel settings', () => {
     await setConfig('rate_limit_per_minute', '1');
     reply();
     await handleUpdate(update('grazie'), env);
+    reply(); // the telling off, once
     await handleUpdate(update('grazie'), env);
-    expect(calls).toHaveLength(1);
+    await handleUpdate(update('grazie'), env);
+    expect(calls).toHaveLength(2);
     reply();
     await handleUpdate(update('/mydata'), env);
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(3);
   });
 });
 

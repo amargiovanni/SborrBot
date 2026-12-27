@@ -5,7 +5,6 @@ export type AiSwitch = 'ai_enabled' | 'chatter_enabled' | 'tg_enabled';
 export type AiKind = 'reply' | 'voice' | 'chime' | 'tg';
 export type AiOutcome = 'ok' | 'quota' | 'cap' | 'error';
 
-export const CHIME_COOLDOWN_MINUTES = 30;
 const TG_COOLDOWN_MINUTES = 30;
 const TG_MAX_LINES = 80;
 
@@ -43,15 +42,15 @@ export async function logAiUsage(
 }
 
 // Claims the next uninvited reply atomically, so a busy chat gets at most one
-// per cooldown.
-export async function claimChime(db: D1Database, chatId: string): Promise<boolean> {
+// per pause.
+export async function claimChime(db: D1Database, chatId: string, pauseHours: number): Promise<boolean> {
   const result = await db
     .prepare(
       `UPDATE groups SET last_chime_at = datetime('now')
        WHERE telegram_chat_id = ? AND chatter_enabled = 1 AND ai_enabled = 1
-         AND (last_chime_at IS NULL OR last_chime_at <= datetime('now', '-${CHIME_COOLDOWN_MINUTES} minutes'))`
+         AND (last_chime_at IS NULL OR last_chime_at <= datetime('now', ?))`
     )
-    .bind(chatId)
+    .bind(chatId, `-${Math.round(pauseHours * 60)} minutes`)
     .run();
   return result.meta.changes === 1;
 }

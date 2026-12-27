@@ -171,7 +171,7 @@ export async function handleUpdate(update: TelegramUpdate, env: Env): Promise<vo
   // and then uninvited where the group allows it.
   if (message.voice) {
     if (direct) return judgeVoice(message.voice, senderName, 'voice');
-    if (Math.random() < CHIME_ODDS_VOICE && (await claimChime(env.DB, chatId))) {
+    if (Math.random() < CHIME_ODDS_VOICE && (await claimChime(env.DB, chatId, settings.chimeHours))) {
       return judgeVoice(message.voice, senderName, 'chime');
     }
     return;
@@ -247,7 +247,7 @@ export async function handleUpdate(update: TelegramUpdate, env: Env): Promise<vo
   // Nothing matched and nobody asked: maybe butt in.
   if (
     !direct && groupAi?.chatter && text.split(/\s+/).length >= 4 &&
-    Math.random() < CHIME_ODDS_TEXT && (await aiAllowed()) && (await claimChime(env.DB, chatId))
+    Math.random() < CHIME_ODDS_TEXT && (await aiAllowed()) && (await claimChime(env.DB, chatId, settings.chimeHours))
   ) {
     await speak(text, senderName, 'chime');
   }

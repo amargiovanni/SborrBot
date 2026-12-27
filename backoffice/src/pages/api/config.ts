@@ -2,7 +2,12 @@ import { env } from 'cloudflare:workers';
 import type { APIRoute } from 'astro';
 import { updateBotConfig } from '../../lib/db';
 
-const ALLOWED_CONFIG_KEYS = new Set(['bot_name', 'rate_limit_per_minute', 'nsfw_default', 'audio_default', 'ai_replies']);
+const ALLOWED_CONFIG_KEYS = new Set(['bot_name', 'rate_limit_per_minute', 'nsfw_default', 'audio_default', 'ai_replies', 'tg_time', 'chime_pause_hours']);
+
+const FORMATS: Record<string, RegExp> = {
+  tg_time: /^([01]\d|2[0-3]):[0-5]\d$/,
+  chime_pause_hours: /^(\d|[1-9]\d|1[0-5]\d|16[0-8])(\.5)?$/,
+};
 
 export const PUT: APIRoute = async ({ request }) => {
   if (!env?.DB) return new Response('Server error', { status: 500 });
@@ -23,7 +28,7 @@ export const PUT: APIRoute = async ({ request }) => {
       headers: { 'Content-Type': 'application/json' },
     });
   }
-  if (typeof value !== 'string' || value.length > 500) {
+  if (typeof value !== 'string' || value.length > 500 || (FORMATS[key] && !FORMATS[key].test(value))) {
     return new Response(JSON.stringify({ error: 'Valore non valido' }), {
       status: 400,
       headers: { 'Content-Type': 'application/json' },

@@ -7,8 +7,9 @@ import { handleTextCommand } from './commands/text';
 import { handleMediaCommand } from './commands/media';
 import { handleStickerCommand } from './commands/sticker';
 import { handleControlCommand } from './commands/control';
-import { getRandomTextResponse } from './services/db';
+import { getRandomTextResponse, getBotSettings, countRecentCommands } from './services/db';
 import { JUVE_PATTERN, LAMENTI_PATTERN, BESTEMMIA_PATTERN, NAPOLI_PATTERN, CALCIO_PATTERN, EX_PATTERN, TERAPIA_PATTERN, isCapslock } from './patterns';
+import { templateToV2 } from './utils/markdown';
 
 interface TelegramUpdate {
   update_id: number;
@@ -65,6 +66,11 @@ export async function handleUpdate(update: TelegramUpdate, env: Env): Promise<vo
   const { active } = await checkGroup(env.DB, chatId, chatType, chatTitle);
   if (!active) return;
 
+  // Per-user limit from the panel. Slash commands stay available: they carry
+  // the GDPR rights (/mydata, /deleteme).
+  const settings = await getBotSettings(env.DB);
+  if (settings.perMinute > 0 && !text.startsWith('/') && (await countRecentCommands(env.DB, userId)) >= settings.perMinute) return;
+
   // Fire-and-forget emoji reaction
   triggerAutoReaction(text, chatId, message.message_id, api).catch(() => {});
 
@@ -86,7 +92,7 @@ export async function handleUpdate(update: TelegramUpdate, env: Env): Promise<vo
   }
 
   // Media commands (audio, foto)
-  const mediaResult = await handleMediaCommand(text, chatId, env, api);
+  const mediaResult = await handleMediaCommand(text, chatId, env, api, settings);
   if (mediaResult.handled) {
     await logBotCommand(env.DB, chatId, userId, username, 'keyword', mediaResult.command!, null, mediaResult.responseType!);
     return;
@@ -103,7 +109,7 @@ export async function handleUpdate(update: TelegramUpdate, env: Env): Promise<vo
   if (isCapslock(text)) {
     const capsResponse = await getRandomTextResponse(env.DB, 'capslock');
     if (capsResponse) {
-      await api.sendMessage(chatId, capsResponse);
+      await api.sendMessage(chatId, templateToV2(capsResponse), 'MarkdownV2');
       await logBotCommand(env.DB, chatId, userId, username, 'keyword', 'capslock', null, 'text');
     }
   }

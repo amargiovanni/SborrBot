@@ -1,41 +1,38 @@
 import { Env } from './types';
 import { TelegramApi } from './services/telegram';
 import { handleUpdate } from './bot';
-import { purgeOldLogs, getDueScheduledMessages, claimScheduledMessage, getActiveGroupChatIds } from './services/db';
+import { purgeOldLogs, getDueScheduledMessages, claimScheduledMessage, enqueueBroadcast, takeDeliveries } from './services/db';
 
 const LOG_RETENTION_DAYS = 90;
-const BROADCAST_BATCH_SIZE = 20; // Telegram caps broadcasts around 30 msg/s
-const BROADCAST_BATCH_PAUSE_MS = 1100;
+// Workers Free allows 50 subrequests per invocation; Telegram about 30 msg/s.
+export const BROADCAST_PER_RUN = 25;
 
 export async function processScheduledMessages(env: Env): Promise<number> {
-  const api = new TelegramApi(env.BOT_TOKEN);
-  const messages = await getDueScheduledMessages(env.DB);
-  let sent = 0;
-
-  for (const msg of messages) {
-    // Claim atomically before sending: overlapping cron isolates can both read
-    // the same due list, so the UPDATE itself is the arbiter — only the
-    // isolate whose claim actually matches a row (still unclaimed) owns the
-    // send. A message that loses the race is skipped outright.
-    const claimed = await claimScheduledMessage(env.DB, msg.id, msg.schedule_type === 'once');
-    if (!claimed) continue;
-
-    const chatIds = msg.target_group_id
-      ? [msg.target_group_id]
-      : await getActiveGroupChatIds(env.DB);
-
-    for (let i = 0; i < chatIds.length; i += BROADCAST_BATCH_SIZE) {
-      if (i > 0) await new Promise((r) => setTimeout(r, BROADCAST_BATCH_PAUSE_MS));
-      const batch = chatIds.slice(i, i + BROADCAST_BATCH_SIZE);
-      const results = await Promise.allSettled(batch.map((chatId) => api.sendMessage(chatId, msg.message_text)));
-      for (const r of results) {
-        if (r.status === 'fulfilled' && r.value.ok) sent++;
-        else console.error(`Scheduled message ${msg.id} delivery failed:`, r.status === 'rejected' ? r.reason : r.value.description);
-      }
+  for (const msg of await getDueScheduledMessages(env.DB)) {
+    // Claim atomically before queueing: overlapping cron isolates can both read
+    // the same due list, so the UPDATE itself decides who owns the send.
+    if (await claimScheduledMessage(env.DB, msg.id, msg.schedule_type === 'once')) {
+      await enqueueBroadcast(env.DB, msg.message_text, msg.target_group_id);
     }
   }
 
+  const api = new TelegramApi(env.BOT_TOKEN);
+  const deliveries = await takeDeliveries(env.DB, BROADCAST_PER_RUN);
+  const results = await Promise.allSettled(deliveries.map((d) => api.sendMessage(d.chat_id, d.message_text)));
+  let sent = 0;
+  for (const r of results) {
+    if (r.status === 'fulfilled' && r.value.ok) sent++;
+    else console.error('Scheduled delivery failed:', r.status === 'rejected' ? r.reason : r.value.description);
+  }
   return sent;
+}
+
+// Compares SHA-256 digests so neither content nor length leaks through timing.
+// A missing secret never matches.
+async function matchesSecret(given: string | null, expected: string | undefined): Promise<boolean> {
+  if (!given || !expected) return false;
+  const digest = (s: string) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return crypto.subtle.timingSafeEqual(await digest(given), await digest(expected));
 }
 
 export default {
@@ -64,7 +61,7 @@ export default {
 
     // Register webhook
     if (url.pathname === '/register' && request.method === 'GET') {
-      if (request.headers.get('Authorization') !== `Bearer ${env.BOT_SECRET}`) {
+      if (!(await matchesSecret(request.headers.get('Authorization'), env.BOT_SECRET && `Bearer ${env.BOT_SECRET}`))) {
         return new Response('Unauthorized', { status: 403 });
       }
       const api = new TelegramApi(env.BOT_TOKEN);
@@ -75,7 +72,7 @@ export default {
 
     // Unregister webhook
     if (url.pathname === '/unregister' && request.method === 'GET') {
-      if (request.headers.get('Authorization') !== `Bearer ${env.BOT_SECRET}`) {
+      if (!(await matchesSecret(request.headers.get('Authorization'), env.BOT_SECRET && `Bearer ${env.BOT_SECRET}`))) {
         return new Response('Unauthorized', { status: 403 });
       }
       const api = new TelegramApi(env.BOT_TOKEN);
@@ -87,7 +84,7 @@ export default {
     if (url.pathname === '/webhook' && request.method === 'POST') {
       // Validate secret token
       const secretHeader = request.headers.get('X-Telegram-Bot-Api-Secret-Token');
-      if (secretHeader !== env.BOT_SECRET) {
+      if (!(await matchesSecret(secretHeader, env.BOT_SECRET))) {
         return new Response('Unauthorized', { status: 403 });
       }
 

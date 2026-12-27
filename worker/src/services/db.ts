@@ -230,9 +230,42 @@ export async function claimScheduledMessage(db: D1Database, id: number, deactiva
   return result.meta.changes === 1;
 }
 
-export async function getActiveGroupChatIds(db: D1Database): Promise<string[]> {
-  const result = await db.prepare(
-    'SELECT telegram_chat_id FROM groups WHERE is_active = 1 AND is_banned = 0'
-  ).all<{ telegram_chat_id: string }>();
-  return result.results.map(r => r.telegram_chat_id);
+// --- Panel settings ---
+
+export async function getBotSettings(db: D1Database): Promise<{ photos: boolean; audio: boolean; perMinute: number }> {
+  const { results } = await db.prepare('SELECT key, value FROM bot_config').all<{ key: string; value: string }>();
+  const config = new Map(results.map((r) => [r.key, r.value]));
+  return {
+    photos: config.get('nsfw_default') !== 'false',
+    audio: config.get('audio_default') !== 'false',
+    perMinute: Number(config.get('rate_limit_per_minute')) || 0, // 0: no limit
+  };
+}
+
+export async function countRecentCommands(db: D1Database, userId: string): Promise<number> {
+  const row = await db
+    .prepare("SELECT COUNT(*) AS n FROM command_logs WHERE telegram_user_id = ? AND created_at > datetime('now', '-60 seconds')")
+    .bind(userId)
+    .first<{ n: number }>();
+  return row?.n ?? 0;
+}
+
+// --- Broadcast queue ---
+
+export async function enqueueBroadcast(db: D1Database, text: string, targetChatId: string | null): Promise<void> {
+  const insert = 'INSERT INTO broadcast_queue (message_text, chat_id) ';
+  await (targetChatId
+    ? db.prepare(`${insert}VALUES (?, ?)`).bind(text, targetChatId)
+    : db.prepare(`${insert}SELECT ?, telegram_chat_id FROM groups WHERE is_active = 1 AND is_banned = 0`).bind(text)
+  ).run();
+}
+
+// Removes and returns the oldest deliveries in one statement, so overlapping
+// cron runs cannot take the same row. A delivery that then fails is dropped.
+export async function takeDeliveries(db: D1Database, limit: number): Promise<{ chat_id: string; message_text: string }[]> {
+  const { results } = await db
+    .prepare('DELETE FROM broadcast_queue WHERE id IN (SELECT id FROM broadcast_queue ORDER BY id LIMIT ?) RETURNING chat_id, message_text')
+    .bind(limit)
+    .all<{ chat_id: string; message_text: string }>();
+  return results;
 }

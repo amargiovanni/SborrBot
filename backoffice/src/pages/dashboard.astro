@@ -1,8 +1,8 @@
 ---
+import { env } from 'cloudflare:workers';
 import Layout from '../layouts/Layout.astro';
 import { getDashboardStats } from '../lib/db';
 
-const env = (Astro.locals as any).runtime?.env;
 let stats = {
   totalCommands: 0, commandsToday: 0, activeGroups: 0, totalGroups: 0,
   uniqueUsers: 0, totalContent: 0,
@@ -46,8 +46,6 @@ function formatTime(dateStr: string) {
 ---
 
 <Layout title="Dashboard">
-  <script slot="head" is:inline src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js" defer></script>
-
   <div class="space-y-8">
     <!-- Header -->
     <div>
@@ -354,10 +352,10 @@ function formatTime(dateStr: string) {
   </div>
 
   <!-- Chart.js initialization -->
-  <script is:inline>
-    document.addEventListener('DOMContentLoaded', function() {
-      if (typeof Chart === 'undefined') return;
+  <script>
+    import Chart from 'chart.js/auto';
 
+    document.addEventListener('DOMContentLoaded', function() {
       var isDark = document.documentElement.classList.contains('dark');
       var gridColor = isDark ? 'rgba(255, 255, 255, 0.06)' : '#f3f4f6';
       var textColor = isDark ? '#9ca3af' : '#6b7280';

@@ -1,8 +1,8 @@
 ---
+import { env } from 'cloudflare:workers';
 import Layout from '../../layouts/Layout.astro';
 import { getCategoriesWithCounts, getMediaItems } from '../../lib/db';
 
-const env = (Astro.locals as any).runtime?.env;
 const url = new URL(Astro.request.url);
 const categoryId = Number(url.searchParams.get('category')) || 0;
 const page = Number(url.searchParams.get('page')) || 1;
@@ -35,9 +35,9 @@ const totalPages = Math.ceil(total / 20);
       <p class="text-theme-sm text-gray-500 dark:text-gray-400 mt-1">Sticker Telegram per file_id</p>
     </div>
 
-    <div class="flex gap-6 min-h-[600px]">
+    <div class="content-split flex flex-col gap-4 lg:flex-row lg:gap-6 lg:min-h-[600px]">
       <!-- Sidebar categorie -->
-      <div class="w-56 flex-shrink-0">
+      <div class="cat-rail min-w-0 lg:w-56 lg:flex-shrink-0">
         <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] sticky top-6">
           <div class="p-3 border-b border-gray-200 dark:border-gray-800">
             <input type="text" id="catSearch" placeholder="Cerca categoria..." class="input-field !py-2 text-sm" />
@@ -96,7 +96,7 @@ const totalPages = Math.ceil(total / 20);
                           <p class="text-sm text-gray-800 dark:text-white/90 font-medium">{item.caption || 'Nessuna descrizione'}</p>
                           <p class="text-theme-sm text-gray-500 dark:text-gray-400 mt-1 font-mono truncate">{item.telegram_file_id || item.r2_key}</p>
                         </div>
-                        <button data-delete={item.id} class="btn-danger text-xs !px-2.5 !py-1 opacity-0 group-hover:opacity-100 flex-shrink-0">Elimina</button>
+                        <button data-delete={item.id} class="btn-danger text-xs !px-2.5 !py-1 lg:opacity-0 lg:group-hover:opacity-100 focus-visible:opacity-100 flex-shrink-0">Elimina</button>
                       </div>
                     </div>
                   ))}
@@ -130,7 +130,11 @@ const totalPages = Math.ceil(total / 20);
     </div>
   </div>
 
-  <script define:vars={{ categoryId }}>
+  <div id="page-data" data-category-id={categoryId} hidden></div>
+
+  <script>
+    const categoryId = Number(document.getElementById('page-data')?.dataset.categoryId);
+
     document.getElementById('catSearch')?.addEventListener('input', (e) => {
       const query = e.target.value.toLowerCase();
       document.querySelectorAll('#catList a').forEach(el => {

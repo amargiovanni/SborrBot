@@ -1,12 +1,9 @@
-import { env, fetchMock, createScheduledController, createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { env } from 'cloudflare:workers';
+import { createScheduledController, createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { reply } from './fetch-mock';
 import worker, { processScheduledMessages } from '../src/index';
 
-beforeAll(() => {
-  fetchMock.activate();
-  fetchMock.disableNetConnect();
-});
-afterEach(() => fetchMock.assertNoPendingInterceptors());
 
 beforeEach(async () => {
   await env.DB.prepare('DELETE FROM scheduled_messages').run();
@@ -28,10 +25,7 @@ describe('scheduled()', () => {
 
     // Exactly two active groups → exactly two sendMessage calls.
     for (let i = 0; i < 2; i++) {
-      fetchMock
-        .get('https://api.telegram.org')
-        .intercept({ path: '/bottest-token/sendMessage', method: 'POST' })
-        .reply(200, { ok: true, result: {} });
+      reply(200, { ok: true, result: {} });
     }
 
     const ctrl = createScheduledController({ cron: '* * * * *' });
@@ -45,7 +39,7 @@ describe('scheduled()', () => {
 
     const row = await env.DB.prepare('SELECT last_sent_at FROM scheduled_messages').first<{ last_sent_at: string | null }>();
     expect(row!.last_sent_at).not.toBeNull();
-    // assertNoPendingInterceptors in afterEach proves exactly 2 calls happened.
+    // fetch-mock's afterEach proves exactly 2 calls happened.
   });
 
   it('does NOT broadcast on the daily purge cron', async () => {
@@ -56,7 +50,7 @@ describe('scheduled()', () => {
       "INSERT INTO scheduled_messages (message_text, target_group_id, schedule_type, scheduled_at) VALUES ('doppione', NULL, 'daily', ?)"
     ).bind(currentHHMM()).run();
 
-    // No interceptor registered: any telegram call would throw (disableNetConnect).
+    // No reply registered: any telegram call would throw (unexpected fetch).
     const ctrl = createScheduledController({ cron: '0 3 * * *' });
     const ctx = createExecutionContext();
     await worker.scheduled(ctrl as unknown as ScheduledEvent, env, ctx);
@@ -74,12 +68,9 @@ describe('scheduled()', () => {
       "INSERT INTO scheduled_messages (message_text, target_group_id, schedule_type, scheduled_at) VALUES ('una volta sola', NULL, 'daily', ?)"
     ).bind(currentHHMM()).run();
 
-    // Only one sendMessage interceptor registered: a second run claiming and
-    // broadcasting again would exhaust it and fail assertNoPendingInterceptors.
-    fetchMock
-      .get('https://api.telegram.org')
-      .intercept({ path: '/bottest-token/sendMessage', method: 'POST' })
-      .reply(200, { ok: true, result: {} });
+    // Only one sendMessage reply registered: a second run claiming and
+    // broadcasting again would exhaust it and fail as an unexpected fetch.
+    reply(200, { ok: true, result: {} });
 
     const firstSent = await processScheduledMessages(env);
     expect(firstSent).toBe(1);

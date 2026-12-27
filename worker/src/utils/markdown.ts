@@ -35,3 +35,23 @@ export function mdv2(strings: TemplateStringsArray, ...values: (string | number 
   }
   return out;
 }
+
+// Phrases in the database are authored with *bold*, _italic_ and `code`.
+// Turns one into MarkdownV2: only those paired markers stay live (not when
+// glued to a letter or digit, as in c*zzo or snake_case), {placeholders} are
+// filled in, and everything else, values included, is plain text.
+const ENTITY = /(?<![\p{L}\p{N}])([*_`])(?=\S)([^\n]*?\S)\1(?![\p{L}\p{N}])/gu;
+
+export function templateToV2(template: string, vars: Record<string, string> = {}): string {
+  const fill = (s: string) => s.replace(/\{(\w+)\}/g, (all, key: string) => (Object.hasOwn(vars, key) ? vars[key] : all));
+  let out = '';
+  let last = 0;
+  for (const match of template.matchAll(ENTITY)) {
+    const [whole, marker, body] = match;
+    if (body.includes(marker)) continue;
+    const escape = marker === '`' ? escapeMarkdownV2Code : escapeMarkdownV2;
+    out += escapeMarkdownV2(fill(template.slice(last, match.index))) + marker + escape(fill(body)) + marker;
+    last = match.index + whole.length;
+  }
+  return out + escapeMarkdownV2(fill(template.slice(last)));
+}

@@ -2,7 +2,7 @@ import { Env } from '../types';
 import { TelegramApi } from '../services/telegram';
 import { getRandomTextResponse, getMultipleRandomTextResponses, getRandomGroupUser, getTwoRandomGroupUsers } from '../services/db';
 import { fetchWeather, buildWeatherMessage } from '../services/weather';
-import { escapeMarkdownV2, mdv2 } from '../utils/markdown';
+import { mdv2, mdv2raw, templateToV2 } from '../utils/markdown';
 import {
   JUVE_PATTERN, LAMENTI_PATTERN, BESTEMMIA_PATTERN, NAPOLI_PATTERN,
   ROMA_PATTERN, LAZIO_PATTERN, MILAN_PATTERN, EX_PATTERN, TERAPIA_PATTERN,
@@ -145,7 +145,7 @@ async function handleOroscopo(text: string, chatId: string, env: Env, api: Teleg
   const input = match[1]?.trim().toLowerCase() || '';
   let signName: string;
 
-  if (input && ZODIAC_SIGNS[input]) {
+  if (input && Object.hasOwn(ZODIAC_SIGNS, input)) {
     signName = input;
   } else if (input) {
     const found = ZODIAC_NAMES.find(s => s.startsWith(input));
@@ -167,7 +167,7 @@ async function handleOroscopo(text: string, chatId: string, env: Env, api: Teleg
   }
 
   const displayName = signName.charAt(0).toUpperCase() + signName.slice(1);
-  await api.sendMessage(chatId, mdv2`\u{1F52E} *Oroscopo di oggi \u2014 ${displayName}* ${emoji}\n\n${response}`, 'MarkdownV2');
+  await api.sendMessage(chatId, mdv2`\u{1F52E} *Oroscopo di oggi \u2014 ${displayName}* ${emoji}\n\n${mdv2raw(templateToV2(response))}`, 'MarkdownV2');
   return { handled: true, command: 'oroscopo' };
 }
 
@@ -178,13 +178,10 @@ async function handleComboInsulti(target: string, chatId: string, env: Env, api:
     return { handled: true, command: 'combo-insulti', target };
   }
 
-  // Compose with raw names first, then let mdv2 escape the whole body as plain text.
-  const formatted = insults.map((insult, i) => {
-    const emojis = ['\u0031\uFE0F\u20E3', '\u0032\uFE0F\u20E3', '\u0033\uFE0F\u20E3'];
-    return `${emojis[i]} ${insult.replace(/\{name\}/g, target)}`;
-  });
+  const emojis = ['\u0031\uFE0F\u20E3', '\u0032\uFE0F\u20E3', '\u0033\uFE0F\u20E3'];
+  const formatted = insults.map((insult, i) => `${emojis[i]} ${templateToV2(insult, { name: target })}`);
 
-  await api.sendMessage(chatId, mdv2`\u{1F480} *COMBO INSULTI per ${target}:*\n\n${formatted.join('\n\n')}\n\n\u2620\uFE0F *FATALITY\\!*`, 'MarkdownV2');
+  await api.sendMessage(chatId, mdv2`\u{1F480} *COMBO INSULTI per ${target}:*\n\n${mdv2raw(formatted.join('\n\n'))}\n\n\u2620\uFE0F *FATALITY\\!*`, 'MarkdownV2');
   return { handled: true, command: 'combo-insulti', target };
 }
 
@@ -194,7 +191,7 @@ async function handleFrasiCelebri(chatId: string, env: Env, api: TelegramApi): P
     await api.sendMessage(chatId, 'Non ho citazioni... aggiungi contenuti dal backoffice!');
     return { handled: true, command: 'frasi-celebri' };
   }
-  await api.sendMessage(chatId, mdv2`\u{1F4DC} *Perla di Saggezza*\n\n${response}`, 'MarkdownV2');
+  await api.sendMessage(chatId, mdv2`\u{1F4DC} *Perla di Saggezza*\n\n${mdv2raw(templateToV2(response))}`, 'MarkdownV2');
   return { handled: true, command: 'frasi-celebri' };
 }
 
@@ -208,7 +205,7 @@ async function handleNotizia(chatId: string, userId: string, senderName: string,
     return { handled: true, command: 'notizie' };
   }
 
-  const finalText = response.replace(/\{name\}/g, targetName);
+  const finalText = mdv2raw(templateToV2(response, { name: targetName }));
   await api.sendMessage(chatId, mdv2`\u{1F4F0} *NOTIZIA FLASH*\n\n${finalText}`, 'MarkdownV2');
   return { handled: true, command: 'notizie', target: targetName };
 }
@@ -222,7 +219,7 @@ async function handleSegreto(chatId: string, env: Env, api: TelegramApi): Promis
     return { handled: true, command: 'segreto' };
   }
 
-  const finalText = response.replace(/\{name1\}/g, name1).replace(/\{name2\}/g, name2);
+  const finalText = mdv2raw(templateToV2(response, { name1, name2 }));
   await api.sendMessage(chatId, mdv2`\uD83E\uDD2B *SEGRETO RIVELATO*\n\n${finalText}`, 'MarkdownV2');
   return { handled: true, command: 'segreto' };
 }
@@ -236,8 +233,8 @@ async function handleBollettino(chatId: string, env: Env, api: TelegramApi): Pro
     return { handled: true, command: 'bollettino' };
   }
 
-  const finalText = response.replace(/\{name1\}/g, name1).replace(/\{name2\}/g, name2);
-  await api.sendMessage(chatId, escapeMarkdownV2(finalText), 'MarkdownV2');
+  const finalText = mdv2raw(templateToV2(response, { name1, name2 }));
+  await api.sendMessage(chatId, finalText.text, 'MarkdownV2');
   return { handled: true, command: 'bollettino' };
 }
 
@@ -250,7 +247,7 @@ async function handleComplotto(chatId: string, env: Env, api: TelegramApi): Prom
     return { handled: true, command: 'complotto' };
   }
 
-  const finalText = response.replace(/\{name1\}/g, name1).replace(/\{name2\}/g, name2);
+  const finalText = mdv2raw(templateToV2(response, { name1, name2 }));
   await api.sendMessage(chatId, mdv2`\uD83D\uDD75\uFE0F *COMPLOTTO RIVELATO*\n\n${finalText}`, 'MarkdownV2');
   return { handled: true, command: 'complotto' };
 }
@@ -264,7 +261,7 @@ async function handleEredita(chatId: string, env: Env, api: TelegramApi): Promis
     return { handled: true, command: 'eredita' };
   }
 
-  const finalText = response.replace(/\{name1\}/g, name1).replace(/\{name2\}/g, name2);
+  const finalText = mdv2raw(templateToV2(response, { name1, name2 }));
   await api.sendMessage(chatId, mdv2`\uD83D\uDCDC *TESTAMENTO APERTO*\n\n${finalText}`, 'MarkdownV2');
   return { handled: true, command: 'eredita' };
 }
@@ -278,8 +275,8 @@ async function handleIntercettazione(chatId: string, env: Env, api: TelegramApi)
     return { handled: true, command: 'intercettazione' };
   }
 
-  const finalText = response.replace(/\{name1\}/g, name1).replace(/\{name2\}/g, name2);
-  await api.sendMessage(chatId, escapeMarkdownV2(finalText), 'MarkdownV2');
+  const finalText = mdv2raw(templateToV2(response, { name1, name2 }));
+  await api.sendMessage(chatId, finalText.text, 'MarkdownV2');
   return { handled: true, command: 'intercettazione' };
 }
 
@@ -289,7 +286,7 @@ async function handleFactCheck(chatId: string, env: Env, api: TelegramApi): Prom
     await api.sendMessage(chatId, 'Non ho fact check disponibili... aggiungi contenuti dal backoffice!');
     return { handled: true, command: 'fact-check' };
   }
-  await api.sendMessage(chatId, mdv2`\u2705 *FACT CHECK*\n\n${response}`, 'MarkdownV2');
+  await api.sendMessage(chatId, mdv2`\u2705 *FACT CHECK*\n\n${mdv2raw(templateToV2(response))}`, 'MarkdownV2');
   return { handled: true, command: 'fact-check' };
 }
 
@@ -299,7 +296,7 @@ async function handleRicetta(chatId: string, env: Env, api: TelegramApi): Promis
     await api.sendMessage(chatId, 'Non ho ricette disponibili... aggiungi contenuti dal backoffice!');
     return { handled: true, command: 'ricetta' };
   }
-  await api.sendMessage(chatId, mdv2`\uD83C\uDF7D\uFE0F *RICETTA DELLO CHEF*\n\n${response}`, 'MarkdownV2');
+  await api.sendMessage(chatId, mdv2`\uD83C\uDF7D\uFE0F *RICETTA DELLO CHEF*\n\n${mdv2raw(templateToV2(response))}`, 'MarkdownV2');
   return { handled: true, command: 'ricetta' };
 }
 
@@ -325,7 +322,7 @@ async function handleAutopsia(target: string, chatId: string, env: Env, api: Tel
     await api.sendMessage(chatId, 'Non ho referti disponibili... aggiungi contenuti dal backoffice!');
     return { handled: true, command: 'autopsia', target };
   }
-  const finalText = response.replace(/\{name\}/g, target);
+  const finalText = mdv2raw(templateToV2(response, { name: target }));
   await api.sendMessage(chatId, mdv2`\uD83D\uDD2C *REFERTO AUTOPTICO*\n\n${finalText}`, 'MarkdownV2');
   return { handled: true, command: 'autopsia', target };
 }
@@ -382,14 +379,8 @@ export async function handleTextCommand(
       return { handled: true, command: slug, target };
     }
 
-    let finalResponse = response;
-    if (target) {
-      finalResponse = response.replace(/\{name\}/g, target);
-    } else if (useSenderName && senderName) {
-      finalResponse = response.replace(/\{name\}/g, senderName);
-    }
-
-    await api.sendMessage(chatId, finalResponse);
+    const name = target ?? (useSenderName ? senderName : undefined);
+    await api.sendMessage(chatId, templateToV2(response, name ? { name } : {}), 'MarkdownV2');
     return { handled: true, command: slug, target };
   }
 

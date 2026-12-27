@@ -1,3 +1,4 @@
+import { env } from 'cloudflare:workers';
 import type { APIRoute } from 'astro';
 import {
   getScheduledMessages,
@@ -88,16 +89,14 @@ async function validateScheduledMessage(db: D1Database, body: any): Promise<Vali
   };
 }
 
-export const GET: APIRoute = async ({ locals }) => {
-  const env = (locals as any).runtime?.env;
+export const GET: APIRoute = async () => {
   if (!env?.DB) return new Response('Server error', { status: 500 });
 
   const result = await getScheduledMessages(env.DB);
   return Response.json({ items: result.results ?? [] });
 };
 
-export const POST: APIRoute = async ({ request, locals }) => {
-  const env = (locals as any).runtime?.env;
+export const POST: APIRoute = async ({ request }) => {
   if (!env?.DB) return new Response('Server error', { status: 500 });
 
   let body: any;
@@ -123,8 +122,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   return Response.json({ success: true });
 };
 
-export const PUT: APIRoute = async ({ request, locals }) => {
-  const env = (locals as any).runtime?.env;
+export const PUT: APIRoute = async ({ request }) => {
   if (!env?.DB) return new Response('Server error', { status: 500 });
 
   let body: any;
@@ -154,8 +152,7 @@ export const PUT: APIRoute = async ({ request, locals }) => {
   return Response.json({ success: true });
 };
 
-export const DELETE: APIRoute = async ({ request, locals }) => {
-  const env = (locals as any).runtime?.env;
+export const DELETE: APIRoute = async ({ request }) => {
   if (!env?.DB) return new Response('Server error', { status: 500 });
 
   const url = new URL(request.url);

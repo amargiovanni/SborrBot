@@ -1,12 +1,14 @@
-/// <reference path="../.astro/types.d.ts" />
+/// <reference types="astro/client" />
+/// <reference types="@cloudflare/workers-types" />
 
-type Runtime = import('@astrojs/cloudflare').Runtime<{
-  DB: D1Database;
-  MEDIA_BUCKET: R2Bucket;
-  ADMIN_USERNAME: string;
-  ADMIN_PASSWORD: string;
-}>;
-
-declare namespace App {
-  interface Locals extends Runtime {}
+declare module 'cloudflare:workers' {
+  export const env: {
+    DB: D1Database;
+    MEDIA_BUCKET: R2Bucket;
+    LOGIN_LIMITER: { limit(options: { key: string }): Promise<{ success: boolean }> };
+    ADMIN_USERNAME?: string;
+    ADMIN_PASSWORD?: string;
+    TURNSTILE_SECRET_KEY?: string;
+    TURNSTILE_SITE_KEY?: string;
+  };
 }

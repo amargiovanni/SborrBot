@@ -1,0 +1,131 @@
+---
+// Client-side taster: nothing is sent anywhere, the phrases live in this page.
+---
+<section class="try" id="prova">
+  <div class="section-inner">
+    <div class="section-header">
+      <span class="section-badge">PROVALO SUBITO</span>
+      <h2 class="section-title">Fatti insultare gratis</h2>
+      <p class="section-desc">Scrivi un nome, premi un bottone. Resta tutto sul tuo telefono.</p>
+    </div>
+    <div class="try-card">
+      <label class="try-label" for="tryName">La vittima</label>
+      <input id="tryName" class="try-input" type="text" maxlength="24" autocomplete="off" placeholder="Mario" />
+      <div class="try-buttons">
+        <button type="button" data-kind="insulta">💀 Insulta</button>
+        <button type="button" data-kind="oroscopo">🔮 Oroscopo</button>
+        <button type="button" data-kind="necrologio">⚰️ Necrologio</button>
+        <button type="button" data-kind="tinder">🔥 Tinder</button>
+      </div>
+      <div class="try-out" aria-live="polite">
+        <span class="try-who">SborrBot</span>
+        <p id="tryText">Dai, premi. Non hai niente di meglio da fare.</p>
+      </div>
+      <div class="try-rain" id="tryRain" aria-hidden="true"></div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const PHRASES: Record<string, { emoji: string; lines: string[] }> = {
+    insulta: { emoji: '💀', lines: [
+      '{n}, sei la dimostrazione che anche l’evoluzione ogni tanto mette la retromarcia.',
+      '{n}, se l’inutilità fosse sport olimpico riusciresti ad arrivare quarto.',
+      '{n} ha il carisma di una ciabatta bagnata, e pure lo stesso odore.',
+      'Hanno chiesto a {n} di pensare. Stiamo ancora aspettando, porca miseria.',
+    ] },
+    oroscopo: { emoji: '🔮', lines: [
+      '{n}, Saturno ti guarda e scuote la testa. Resta a letto, fai un favore a tutti.',
+      '{n}, grande giornata per l’amore. Non il tuo, quello degli altri.',
+      '{n}, Giove porta soldi. Poi vede la tua faccia e se li riporta via.',
+    ] },
+    necrologio: { emoji: '⚰️', lines: [
+      'Ci lascia {n}. Lascia anche tre bollette, un Tupperware non restituito e nessun rimpianto.',
+      '{n} si è spento come viveva: senza che nessuno se ne accorgesse.',
+    ] },
+    tinder: { emoji: '🔥', lines: [
+      '{n}, 27 anni dichiarati, 42 reali. Vive dalla mamma. Cerca qualcuno che paghi la cena.',
+      '{n}, altezza: dipende dalle scarpe. Hobby: visualizzare e non rispondere.',
+    ] },
+  };
+  const input = document.getElementById('tryName') as HTMLInputElement;
+  const out = document.getElementById('tryText')!;
+  const rain = document.getElementById('tryRain')!;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let last = '';
+  let timer = 0;
+
+  document.querySelectorAll<HTMLButtonElement>('.try-buttons button').forEach((button) => {
+    button.addEventListener('click', () => {
+      const { emoji, lines } = PHRASES[button.dataset.kind!];
+      const pool = lines.filter((l) => l !== last);
+      last = pool[Math.floor(Math.random() * pool.length)];
+      const text = last.replaceAll('{n}', input.value.trim() || 'Mario');
+      navigator.vibrate?.(30);
+      clearInterval(timer);
+      if (calm) { out.textContent = text; return; }
+      let i = 0;
+      out.textContent = '';
+      timer = window.setInterval(() => {
+        i += 2;
+        out.textContent = text.slice(0, i);
+        if (i >= text.length) clearInterval(timer);
+      }, 18);
+      for (let k = 0; k < 14; k++) {
+        const drop = document.createElement('span');
+        drop.textContent = k % 3 ? emoji : '💦';
+        drop.style.left = `${Math.random() * 92}%`;
+        drop.style.animationDelay = `${Math.random() * 0.25}s`;
+        rain.append(drop);
+        drop.addEventListener('animationend', () => drop.remove());
+      }
+    });
+  });
+</script>
+
+<style>
+  .try { padding: 4rem 0; }
+  .section-inner { max-width: 1120px; margin: 0 auto; padding: 0 1rem; }
+  .section-header { text-align: center; margin-bottom: 2rem; }
+  .section-badge {
+    display: inline-block; font-family: 'DM Mono', monospace; font-size: 0.62rem; letter-spacing: 0.18em;
+    color: var(--primary); background: var(--primary-bg); border: 1px solid var(--primary-border);
+    border-radius: 4px; padding: 4px 10px; margin-bottom: 1rem;
+  }
+  .section-title {
+    font-family: 'Anton', sans-serif; font-size: clamp(2rem, 4vw, 3rem); font-weight: 400; line-height: 1.15; margin-bottom: 0.75rem;
+    background: var(--neon); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .section-desc { color: var(--text-muted); max-width: 500px; margin: 0 auto; line-height: 1.6; }
+  .try-card, .try-input { box-sizing: border-box; }
+  .try-card {
+    position: relative; overflow: hidden; max-width: 560px; margin: 0 auto; padding: 1.25rem;
+    border-radius: 24px; background: var(--bg-card); border: 1px solid transparent;
+    background: linear-gradient(var(--bg-card), var(--bg-card)) padding-box,
+      linear-gradient(120deg, #ff2e97, #7c5cff, #22d3ee) border-box;
+    box-shadow: 0 0 50px rgba(124, 92, 255, 0.25);
+  }
+  .try-label { display: block; margin-bottom: 0.4rem; font-size: 0.8rem; color: var(--text-muted); }
+  .try-input {
+    width: 100%; min-height: 52px; padding: 0 1rem; font: inherit; font-size: 1.1rem; color: var(--text);
+    background: var(--bg-alt); border: 1px solid var(--border); border-radius: 14px;
+  }
+  .try-input:focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; }
+  .try-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-top: 0.8rem; }
+  .try-buttons button {
+    min-height: 52px; font: inherit; font-weight: 700; color: var(--text); cursor: pointer;
+    background: var(--bg-alt); border: 1px solid var(--border); border-radius: 14px;
+    touch-action: manipulation; transition: transform 0.12s, border-color 0.12s;
+  }
+  .try-buttons button:hover { border-color: #7c5cff; }
+  .try-buttons button:active { transform: scale(0.94); }
+  .try-out {
+    margin-top: 1rem; min-height: 7.5rem; padding: 0.9rem 1rem; border-radius: 16px 16px 16px 4px;
+    background: var(--primary-bg); border: 1px solid var(--primary-border);
+  }
+  .try-who { font-size: 0.75rem; font-weight: 700; color: #22d3ee; }
+  .try-out p { margin-top: 0.3rem; font-size: 1.05rem; line-height: 1.5; }
+  .try-rain { position: absolute; inset: 0; pointer-events: none; }
+  .try-rain :global(span) { position: absolute; top: -2rem; font-size: 1.5rem; animation: fall 1.3s ease-in forwards; }
+  @keyframes fall { to { transform: translateY(560px) rotate(220deg); opacity: 0; } }
+</style>

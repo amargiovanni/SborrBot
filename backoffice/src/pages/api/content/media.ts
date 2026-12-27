@@ -1,7 +1,7 @@
+import { env } from 'cloudflare:workers';
 import type { APIRoute } from 'astro';
 
-export const DELETE: APIRoute = async ({ url, locals }) => {
-  const env = (locals as any).runtime?.env;
+export const DELETE: APIRoute = async ({ url }) => {
   if (!env?.DB) return new Response('Server error', { status: 500 });
 
   const id = url.searchParams.get('id');

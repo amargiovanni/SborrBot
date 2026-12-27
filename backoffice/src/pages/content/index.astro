@@ -1,8 +1,8 @@
 ---
+import { env } from 'cloudflare:workers';
 import Layout from '../../layouts/Layout.astro';
 import { getCategories } from '../../lib/db';
 
-const env = (Astro.locals as any).runtime?.env;
 let categories: any[] = [];
 
 if (env?.DB) {

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://sborrbot.pages.dev/sitemap.xml
+Sitemap: https://sborrbot.soapboxmargio.workers.dev/sitemap.xml

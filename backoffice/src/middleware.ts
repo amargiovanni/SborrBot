@@ -1,3 +1,4 @@
+import { env } from 'cloudflare:workers';
 import { defineMiddleware } from 'astro:middleware';
 import { validateSession } from './lib/auth';
 
@@ -13,7 +14,7 @@ const SECURITY_HEADERS: Record<string, string> = {
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
   'Content-Security-Policy':
-    "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; frame-src https://challenges.cloudflare.com; img-src 'self' data:; connect-src 'self' https://challenges.cloudflare.com",
+    "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; frame-src https://challenges.cloudflare.com; img-src 'self' data:; media-src 'self'; connect-src 'self' https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
 };
 
 function withSecurityHeaders(res: Response): Response {
@@ -31,7 +32,6 @@ export const onRequest = defineMiddleware(async (context, next) => {
     // If already logged in and visiting /login, redirect to dashboard
     if (path === '/login') {
       const token = context.cookies.get('session')?.value;
-      const env = (context.locals as any).runtime?.env;
       if (token && env?.DB) {
         const valid = await validateSession(env.DB, token);
         if (valid) {
@@ -45,7 +45,6 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   // Check auth for all other routes
   const token = context.cookies.get('session')?.value;
-  const env = (context.locals as any).runtime?.env;
 
   if (!token || !env?.DB) {
     return withSecurityHeaders(context.redirect('/login'));

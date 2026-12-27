@@ -14,13 +14,13 @@
   <br><br>
 </p>
 
-**Il bot Telegram piu sborrante che esista.** Ispirato al leggendario SpacoBot, ma piu cattivo, piu scurrile, piu bastardo e con un pannello admin che manco la NASA. Oltre **3000 frasi** precaricate nel database, tutte scritte con l'odio e la poesia di chi ha visto cose che voi umani non potete immaginare.
+**Il bot Telegram piu sborrante che esista.** Ispirato al leggendario SpacoBot, ma piu cattivo, piu scurrile, piu bastardo e con un pannello admin che manco la NASA. Oltre **2000 frasi** precaricate nel database, tutte scritte con l'odio e la poesia di chi ha visto cose che voi umani non potete immaginare.
 
 Insulta i tuoi amici, mandali affanculo con stile, bestemmia come Germano Mosconi, fai piovere tette e culi nelle chat di gruppo, fai l'esorcismo al collega stronzo, mettilo all'asta su eBay e fagli la televendita come Mastrota. Tutto su Cloudflare Workers, perche anche le porcherie meritano un'infrastruttura enterprise da paura.
 
-E non e mica scritto col culo: **40 test automatici**, CI su GitHub Actions con branch protection, messaggi in **MarkdownV2** con escaping certificato a prova di 400, e retry automatico quando Telegram fa il prezioso col rate limit. Il codice delle bestemmie piu ingegnerizzato d'Europa.
+E non e mica scritto col culo: **52 test automatici**, CI su GitHub Actions con branch protection, messaggi in **MarkdownV2** con escaping certificato a prova di 400, e retry automatico quando Telegram fa il prezioso col rate limit. Il codice delle bestemmie piu ingegnerizzato d'Europa.
 
-**Landing page**: [sborrbot.pages.dev](https://sborrbot.pages.dev)
+**Landing page**: [sborrbot.soapboxmargio.workers.dev](https://sborrbot.soapboxmargio.workers.dev)
 
 ---
 
@@ -296,15 +296,15 @@ Cron Triggers:
 | **Bot** | Cloudflare Worker (TypeScript) |
 | **Database** | Cloudflare D1 (SQLite at the edge) |
 | **Media Storage** | Cloudflare R2 (S3-compatible, zero egress fees) |
-| **Backoffice** | Astro 5 + Tailwind CSS su Cloudflare Pages (auto-deploy da Git) |
-| **Landing Page** | Astro SSR su Cloudflare Pages |
+| **Backoffice** | Astro 7 + Tailwind CSS su Cloudflare Workers con asset statici |
+| **Landing Page** | Astro SSR, stesso Worker del backoffice |
 | **Auth** | Session cookie + D1 + Cloudflare Turnstile CAPTCHA |
 | **Meteo** | OpenWeatherMap API (real-time) |
 | **Cron** | Cloudflare Cron Triggers (broadcast ogni minuto + purge log giornaliero) |
-| **Contenuti** | 3000+ frasi pre-caricate in 40+ categorie |
+| **Contenuti** | 2000+ frasi pre-caricate in 40+ categorie |
 | **Messaggi** | Telegram MarkdownV2 con escaping completo (tagged template `mdv2`) |
-| **Testing** | Vitest + `@cloudflare/vitest-pool-workers` (worker) e Vitest puro (backoffice) |
-| **CI** | GitHub Actions: typecheck, 40 test, build. Branch protection su `main` |
+| **Testing** | Vitest + `@cloudflare/vitest-plugin` (worker) e Vitest puro (backoffice) |
+| **CI** | GitHub Actions: typecheck, 52 test, build, npm audit. Branch protection su `main` |
 
 ### Struttura del Progetto
 
@@ -331,8 +331,8 @@ SborrBot/
 │   │   │   └── weather.ts   # Client OpenWeatherMap (8 categorie meteo x 8 template)
 │   │   └── utils/
 │   │       └── markdown.ts  # Escaping MarkdownV2 + tagged template mdv2 (18 caratteri maledetti)
-│   ├── test/                # 36 test su workers-pool con D1 vero e migrazioni applicate
-│   └── wrangler.toml
+│   ├── test/                # 43 test in workerd con D1 vero e migrazioni applicate
+│   └── wrangler.jsonc
 │
 ├── backoffice/             # Pannello admin + landing page (Astro + Tailwind)
 │   ├── src/
@@ -365,7 +365,7 @@ SborrBot/
 │   │   ├── .well-known/security.txt
 │   │   ├── robots.txt
 │   │   └── sitemap.xml
-│   └── wrangler.toml
+│   └── wrangler.jsonc
 │
 ├── migrations/             # Schema D1 (16 file, ~4000 righe di contenuti)
 │   ├── 0001_initial_schema.sql      # Schema base: 9 tabelle
@@ -422,17 +422,17 @@ wrangler login
 
 # Crea il database D1
 wrangler d1 create sborrbot-db
-# -> Copia il database_id e mettilo in worker/wrangler.toml E backoffice/wrangler.toml
+# -> Copia il database_id e mettilo in worker/wrangler.jsonc E backoffice/wrangler.jsonc
 
 # Crea il bucket R2
 wrangler r2 bucket create sborrbot-media
 ```
 
-### 3. Aggiorna i wrangler.toml
+### 3. Aggiorna i wrangler.jsonc
 
 Prendi il `database_id` dall'output del comando precedente e sostituiscilo in:
-- `worker/wrangler.toml`
-- `backoffice/wrangler.toml`
+- `worker/wrangler.jsonc`
+- `backoffice/wrangler.jsonc`
 
 ### 4. Esegui le migrazioni
 
@@ -446,7 +446,7 @@ npm run db:migrate:remote
 
 Wrangler tiene traccia di cosa e gia stato applicato nella tabella `d1_migrations`, quindi puoi rilanciarlo quante volte vuoi senza sfasciare niente. I dettagli sporchi (e la procedura di riconciliazione se hai fatto casino applicando roba a mano) stanno in `migrations/README.md`.
 
-> **Nota sui media:** Le migrazioni creano schema, 3000+ testi di esempio e tutte le categorie. I record media puntano a file R2 che **non sono inclusi nel repo** (vanno caricati tramite il backoffice). I comandi testuali funzionano subito dopo le migrazioni — hai gia abbastanza materiale per far piangere chiunque.
+> **Nota sui media:** Le migrazioni creano schema, 2000+ testi di esempio e tutte le categorie. I record media puntano a file R2 che **non sono inclusi nel repo** (vanno caricati tramite il backoffice). I comandi testuali funzionano subito dopo le migrazioni — hai gia abbastanza materiale per far piangere chiunque.
 
 ### 5. Configura i secrets
 
@@ -458,11 +458,12 @@ wrangler secret put BOT_SECRET             # Stringa casuale per validare webhoo
 wrangler secret put OPENWEATHERMAP_API_KEY # API key da openweathermap.org (per il meteo)
 cd ..
 
-# Backoffice (via Cloudflare Dashboard -> Pages -> Settings -> Environment Variables)
-# ADMIN_USERNAME       — username per il login
-# ADMIN_PASSWORD       — password per il login
-# TURNSTILE_SECRET_KEY — secret key da Cloudflare Turnstile
-# TURNSTILE_SITE_KEY   — site key da Cloudflare Turnstile
+# Backoffice (secret del Worker `sborrbot`)
+cd backoffice
+wrangler secret put ADMIN_USERNAME
+wrangler secret put ADMIN_PASSWORD
+wrangler secret put TURNSTILE_SITE_KEY
+wrangler secret put TURNSTILE_SECRET_KEY
 ```
 
 ### 6. Deploy
@@ -473,8 +474,8 @@ cd worker
 npx wrangler deploy
 # -> URL: https://sborrbot-worker.tuousername.workers.dev
 
-# Il backoffice fa auto-deploy da Git (Cloudflare Pages con Git provider)
-# Ogni push su main deploya automaticamente. CI/CD delle bestemmie.
+# Backoffice e landing (build + wrangler deploy, dalla root)
+npm run deploy:backoffice
 ```
 
 ### 7. Registra il webhook
@@ -494,8 +495,8 @@ Il pannello admin e una figata. Dark theme, sidebar, tutto responsive. Piu bello
 
 ### Come accedere
 
-1. Vai su `https://sborrbot.pages.dev/login`
-2. Inserisci le credenziali configurate nelle environment variables
+1. Vai su `https://sborrbot.soapboxmargio.workers.dev/login`
+2. Inserisci le credenziali configurate nei secret del Worker
 3. Supera il CAPTCHA Turnstile (si, pure per entrare nel pannello delle bestemmie serve il CAPTCHA)
 4. Goditi il pannello
 
@@ -545,7 +546,7 @@ Il backoffice espone API REST complete per ogni operazione:
 | Tabella | Che ci sta dentro |
 |---------|-------------------|
 | `categories` | 40+ categorie di contenuti. Tipo: text, audio, photo, sticker. Attivabili/disattivabili |
-| `text_responses` | 3000+ frasi per le categorie testuali. Placeholder: `{name}`, `{name1}`, `{name2}`. Selezione random con `ORDER BY RANDOM() LIMIT 1` |
+| `text_responses` | 2000+ frasi per le categorie testuali. Placeholder: `{name}`, `{name1}`, `{name2}`. Selezione random con `ORDER BY RANDOM() LIMIT 1` |
 | `media` | Metadata dei file su R2 (audio, foto, sticker) + cache `telegram_file_id` per invio istantaneo |
 | `groups` | Gruppi Telegram tracciati con stato: attivo / in pausa / bannato |
 | `group_settings` | Impostazioni per gruppo (key-value) |
@@ -628,7 +629,7 @@ Per essere un bot che manda bestemmie, la sicurezza e presa maledettamente sul s
 | **SQL injection** | Zero. Tutte le query D1 usano `.bind()` con parametri. Mai una stringa concatenata |
 | **Security headers** | CSP, HSTS, X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy strict, Permissions-Policy restrittiva |
 | **security.txt** | `/.well-known/security.txt` con contatto per vulnerability disclosure. Responsible disclosure, come i grandi |
-| **Secrets** | Tutti esternalizzati via `wrangler secret put` o Cloudflare Dashboard. Niente in codice o wrangler.toml. Mai. |
+| **Secrets** | Tutti esternalizzati via `wrangler secret put` o Cloudflare Dashboard. Niente in codice o wrangler.jsonc. Mai. |
 | **Path normalization** | Middleware normalizza double-slash e path traversal per prevenire auth bypass |
 | **R2 key verification** | La key R2 viene verificata da D1, non dal client. Non puoi inventarti path a cazzo |
 | **Session expiry** | 24h con cleanup automatico. Le sessioni morte vengono eliminate |
@@ -668,12 +669,12 @@ curl -H "Authorization: Bearer TUO_BOT_SECRET" "https://TUNNEL-URL/register"
 
 ## Testing e CI (si, davvero, nel bot delle bestemmie)
 
-Ti aspettavi spaghetti code scritto alle 3 di notte? Ciccati **40 test automatici**. Ogni bestemmia che esce da questo bot e stata validata da una pipeline CI. Il futuro e adesso, coglione.
+Ti aspettavi spaghetti code scritto alle 3 di notte? Ciccati **52 test automatici**. Ogni bestemmia che esce da questo bot e stata validata da una pipeline CI. Il futuro e adesso, coglione.
 
 | Suite | Quanti | Come |
 |-------|--------|------|
-| **Worker** | 36 test | Vitest + `@cloudflare/vitest-pool-workers`: girano DENTRO workerd, con un D1 vero su cui vengono applicate tutte le migrazioni. Niente mock del database, il database |
-| **Backoffice** | 4 test | Vitest puro con `astro:middleware` stubbato. Verificano che i security headers escano su OGNI risposta, redirect compresi |
+| **Worker** | 43 test | Vitest + `@cloudflare/vitest-plugin`: girano DENTRO workerd, con un D1 vero su cui vengono applicate tutte le migrazioni. Niente mock del database, il database |
+| **Backoffice** | 9 test | Vitest puro con `astro:middleware` stubbato. Verificano security headers su OGNI risposta (redirect compresi) e il login |
 
 Cosa coprono, tra le altre cose:
 
@@ -682,7 +683,7 @@ Cosa coprono, tra le altre cose:
 - **Cron e broadcast**: claim atomico dei messaggi programmati, cosi due isolate concorrenti non ti raddoppiano il buongiornissimo
 - **Security headers sui redirect**: pure quando ti rimbalza al login, la CSP viaggia con te
 
-La CI (GitHub Actions) gira su ogni PR: typecheck di worker e test, 40 test, build del backoffice. `main` e protetto: se i check non passano, non mergi un cazzo. Letteralmente.
+La CI (GitHub Actions) gira su ogni PR: typecheck di worker e test, 52 test, npm audit, build del backoffice. `main` e protetto: se i check non passano, non mergi un cazzo. Letteralmente.
 
 ```bash
 npm test                    # test del worker
@@ -711,7 +712,7 @@ npm run test -w backoffice  # test del backoffice
 |------|--------|
 | Comandi totali | 50+ |
 | Categorie contenuti | 40+ |
-| Frasi pre-caricate | 3000+ |
+| Frasi pre-caricate | 2000+ |
 | Tabelle database | 9 |
 | File di migrazione | 16 |
 | Righe di migrazioni | ~4000 |
@@ -723,7 +724,7 @@ npm run test -w backoffice  # test del backoffice
 | Squadre insultate | 4 (Juve, Roma, Lazio, Milan) |
 | API endpoints backoffice | 15+ |
 | Reazioni emoji automatiche | 7 tipi |
-| Test automatici | 40 (36 worker + 4 backoffice) |
+| Test automatici | 52 (43 worker + 9 backoffice) |
 | Caratteri escapati per MarkdownV2 | 18 (piu il backslash, che va escapato per primo o si incula tutto) |
 | Check CI richiesti per mergiare | 2 (worker + backoffice, main e blindato) |
 
@@ -760,4 +761,4 @@ MIT License — fai quello cazzo che vuoi. Vedi [LICENSE](LICENSE).
 
 ---
 
-*Fatto con amore, bestemmie, 3000+ frasi di insulti, 40 test automatici e tanto caffe. Powered by Cloudflare Workers, D1 e R2. Infrastruttura enterprise al servizio della cazzata, con la CI che veglia sulle bestemmie.*
+*Fatto con amore, bestemmie, 2000+ frasi di insulti, 52 test automatici e tanto caffe. Powered by Cloudflare Workers, D1 e R2. Infrastruttura enterprise al servizio della cazzata, con la CI che veglia sulle bestemmie.*

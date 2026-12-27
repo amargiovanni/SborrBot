@@ -1,6 +1,6 @@
 ---
+import { env } from 'cloudflare:workers';
 import Layout from '../layouts/Layout.astro';
-const env = (Astro.locals as any).runtime?.env;
 const turnstileSiteKey: string = env?.TURNSTILE_SITE_KEY ?? '';
 ---
 
@@ -72,7 +72,7 @@ const turnstileSiteKey: string = env?.TURNSTILE_SITE_KEY ?? '';
 
             <!-- Submit -->
             <div>
-              <button type="submit" id="submitBtn" class="flex w-full items-center justify-center rounded-lg bg-brand-500 px-4 py-3 text-sm font-medium text-white shadow-theme-xs transition hover:bg-brand-600 disabled:opacity-65 disabled:cursor-not-allowed">
+              <button type="submit" id="submitBtn" class="btn-primary w-full py-3 disabled:opacity-65 disabled:cursor-not-allowed">
                 <span id="btnText">Entra nel pannello</span>
               </button>
             </div>

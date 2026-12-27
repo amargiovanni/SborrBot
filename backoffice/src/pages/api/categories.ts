@@ -1,7 +1,7 @@
+import { env } from 'cloudflare:workers';
 import type { APIRoute } from 'astro';
 
-export const POST: APIRoute = async ({ request, locals }) => {
-  const env = (locals as any).runtime?.env;
+export const POST: APIRoute = async ({ request }) => {
   if (!env?.DB) return new Response('Server error', { status: 500 });
 
   let body: any;
@@ -51,8 +51,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }
 };
 
-export const PUT: APIRoute = async ({ request, locals }) => {
-  const env = (locals as any).runtime?.env;
+export const PUT: APIRoute = async ({ request }) => {
   if (!env?.DB) return new Response('Server error', { status: 500 });
 
   let body: any;
@@ -91,8 +90,7 @@ export const PUT: APIRoute = async ({ request, locals }) => {
   return Response.json({ success: true });
 };
 
-export const DELETE: APIRoute = async ({ url, locals }) => {
-  const env = (locals as any).runtime?.env;
+export const DELETE: APIRoute = async ({ url }) => {
   if (!env?.DB) return new Response('Server error', { status: 500 });
 
   const id = url.searchParams.get('id');

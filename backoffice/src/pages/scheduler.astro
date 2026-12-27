@@ -1,8 +1,8 @@
 ---
+import { env } from 'cloudflare:workers';
 import Layout from '../layouts/Layout.astro';
 import { getScheduledMessages, getGroups } from '../lib/db';
 
-const env = (Astro.locals as any).runtime?.env;
 let messages: any[] = [];
 let groups: any[] = [];
 
@@ -219,7 +219,7 @@ function formatSchedule(msg: any) {
     </div>
   </div>
 
-  <script is:inline>
+  <script>
     var modal = document.getElementById('modal');
     var form = document.getElementById('scheduler-form');
     var formId = document.getElementById('form-id');

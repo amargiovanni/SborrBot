@@ -1,3 +1,4 @@
+import { env } from 'cloudflare:workers';
 import type { APIRoute } from 'astro';
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
@@ -6,8 +7,7 @@ const ALLOWED_MIME_TYPES = [
   'image/jpeg', 'image/png', 'image/gif', 'image/webp',
 ];
 
-export const POST: APIRoute = async ({ request, locals }) => {
-  const env = (locals as any).runtime?.env;
+export const POST: APIRoute = async ({ request }) => {
   if (!env?.DB || !env?.MEDIA_BUCKET) {
     return new Response(JSON.stringify({ error: 'Server error' }), { status: 500 });
   }

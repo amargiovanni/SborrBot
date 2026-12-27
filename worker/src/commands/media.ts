@@ -31,11 +31,12 @@ export async function handleMediaCommand(
   text: string,
   chatId: string,
   env: Env,
-  api: TelegramApi
+  api: TelegramApi,
+  enabled: { photos: boolean; audio: boolean }
 ): Promise<CommandResult> {
   // Check audio patterns
   for (const { pattern, slug } of AUDIO_PATTERNS) {
-    if (!pattern.test(text)) continue;
+    if (!enabled.audio || !pattern.test(text)) continue;
 
     const media = await getRandomMedia(env.DB, slug);
     if (!media) {
@@ -70,7 +71,7 @@ export async function handleMediaCommand(
 
   // Check photo patterns
   for (const { pattern, slug } of PHOTO_PATTERNS) {
-    if (!pattern.test(text)) continue;
+    if (!enabled.photos || !pattern.test(text)) continue;
 
     const media = await getRandomMedia(env.DB, slug);
     if (!media) {

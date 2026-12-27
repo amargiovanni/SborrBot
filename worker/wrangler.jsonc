@@ -1,0 +1,22 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "sborrbot-worker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+  "workers_dev": true,
+  // Preview URLs would share the production database and secrets.
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "sborrbot-db",
+      "database_id": "7ae5a815-7c5d-49f7-8888-4cae06ebb600",
+      "migrations_dir": "../migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "MEDIA_BUCKET", "bucket_name": "sborrbot-media" }],
+  // Every minute: scheduled messages. Daily 03:00 UTC: purge old logs.
+  "triggers": { "crons": ["* * * * *", "0 3 * * *"] }
+  // Secrets (wrangler secret put …): BOT_TOKEN, BOT_SECRET, OPENWEATHERMAP_API_KEY
+}

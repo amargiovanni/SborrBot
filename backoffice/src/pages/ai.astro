@@ -50,6 +50,18 @@ const boards = [
     <p class="panel p-4 font-bold">Andate a vuoto in 30 giorni: {t?.quota ?? 0} per quota finita, {t?.cap ?? 0} per limite utente, {t?.error ?? 0} per errore.</p>
 
     <section class="panel p-4">
+      <h2 class="text-2xl mb-3">Dove finiscono (30 giorni)</h2>
+      <ul class="space-y-1">
+        {stats?.kinds.map((k) => (
+          <li class="flex justify-between gap-3 text-sm font-bold">
+            <span>{({ reply: '💬 Risposte', voice: '🎙️ Vocali', chime: '👃 Intromissioni', tg: '📺 TG' } as Record<string, string>)[k.kind] ?? k.kind}</span>
+            <span class="tabular-nums">{k.count} · {n(k.neurons)} n.</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="panel p-4">
       <h2 class="text-2xl mb-3">Neuroni al giorno</h2>
       {stats?.days.length ? (
         <ul class="space-y-1">

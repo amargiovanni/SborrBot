@@ -89,6 +89,14 @@ export class TelegramApi {
     return this.callJson('sendSticker', { chat_id: chatId, sticker });
   }
 
+  async downloadFile(fileId: string): Promise<ArrayBuffer | null> {
+    const info = await this.callJson('getFile', { file_id: fileId });
+    const path = (info.result as { file_path?: string } | undefined)?.file_path;
+    if (!path) return null;
+    const res = await fetch(`${this.baseUrl.replace('/bot', '/file/bot')}/${path}`);
+    return res.ok ? res.arrayBuffer() : null;
+  }
+
   async setWebhook(url: string, secret: string): Promise<TelegramResponse> {
     return this.callJson('setWebhook', {
       url,

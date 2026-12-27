@@ -89,10 +89,19 @@ function formatDate(dateStr: string | null) {
                 )}
               </td>
               <td class="py-3">
-                <button type="button" data-ai={group.id} data-enabled={group.ai_enabled} aria-pressed={group.ai_enabled ? 'true' : 'false'}
-                  class={`chip-btn ${group.ai_enabled ? '!bg-acid' : ''}`}>
-                  {group.ai_enabled ? '🧠 Accesa' : '🪫 Spenta'}
-                </button>
+                <div class="flex flex-wrap justify-end gap-2 md:justify-start">
+                  {[
+                    { column: 'ai_enabled', label: '🧠 AI' },
+                    { column: 'chatter_enabled', label: '👃 Impiccione' },
+                    { column: 'tg_enabled', label: '📺 TG' },
+                  ].map((f) => (
+                    <button type="button" data-switch={f.column} data-id={group.id} data-enabled={group[f.column]}
+                      aria-pressed={group[f.column] ? 'true' : 'false'}
+                      class={`chip-btn ${group[f.column] ? '!bg-acid' : 'opacity-60'}`}>
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
               </td>
               <td class="py-3 text-theme-sm text-gray-500 dark:text-gray-400">{formatDate(group.updated_at)}</td>
               <td class="py-3 text-right">
@@ -156,12 +165,13 @@ function formatDate(dateStr: string | null) {
       });
     });
 
-    document.querySelectorAll('[data-ai]').forEach(btn => {
+    document.querySelectorAll('[data-switch]').forEach(btn => {
       btn.addEventListener('click', async () => {
+        const column = btn.getAttribute('data-switch')!;
         const res = await fetch('/api/groups', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id: btn.getAttribute('data-ai'), ai_enabled: btn.getAttribute('data-enabled') === '1' ? 0 : 1 }),
+          body: JSON.stringify({ id: btn.getAttribute('data-id'), [column]: btn.getAttribute('data-enabled') === '1' ? 0 : 1 }),
         });
         if (res.ok) window.location.reload();
       });

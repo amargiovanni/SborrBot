@@ -15,6 +15,8 @@ const chat = [
   { who: 'SborrBot', me: true, text: 'Buon lunedì un cazzo, Gigi.' },
 ];
 const deck = [
+  { icon: '🎙️', title: 'Vocali', cmd: 'rispondi al vocale + @bot', text: 'Ascolta il vocale del tuo amico e gli fa il processo. Condanna garantita.', tone: 'acid' },
+  { icon: '📺', title: 'TG del gruppo', cmd: '/tg on', text: 'Alle 22 il telegiornale infame coi fatti vostri.', tone: 'blue' },
   { icon: '🧠', title: 'Risponde', cmd: '@SborrrrBot_bot ...', text: 'Taggalo e chiedigli quello che vuoi. Ti risponde sul pezzo, poi ti massacra.', tone: 'sun' },
   { icon: '💀', title: 'Insulti', cmd: 'insulta [nome]', text: 'Su misura, a raffica. Con insulta combo ne arrivano tre e poi FATALITY.', tone: 'pink' },
   { icon: '⚡', title: 'Bestemmie', cmd: 'bestemmia', text: 'Fresche di giornata. Mosconi approva dall’alto.', tone: 'acid' },
@@ -42,7 +44,8 @@ const triggers = [
 const privacy = [
   { q: 'Zero tracking, zero cazzate', a: 'Niente cookie di profilazione, niente analytics di terze parti, niente pixel.' },
   { q: 'Cosa salviamo', a: 'ID Telegram, username, comando, orario e gruppo. I log si cancellano dopo 90 giorni.' },
-  { q: 'Quando parli con lui', a: 'Se lo tagghi, gli rispondi o gli scrivi in privato, quel messaggio passa da Cloudflare Workers AI per generare la risposta. Non lo salviamo e Cloudflare non ci addestra modelli.' },
+  { q: 'Quando parli con lui', a: 'Se lo tagghi, gli rispondi o gli scrivi in privato, quel messaggio passa da Cloudflare Workers AI per generare la risposta. Non lo salviamo e Cloudflare non ci addestra modelli. Vale anche per i vocali che fate giudicare.' },
+  { q: 'Impiccione e TG: solo se li accendete', a: 'Con /impiccione on qualche messaggio non rivolto a lui passa dall’AI. Con /tg on i messaggi del gruppo restano salvati al massimo 24 ore per il telegiornale; /tg off li cancella. Di base è tutto spento.' },
   { q: 'Guarda i tuoi dati', a: 'Scrivi /mydata (art. 15 GDPR). Sono quattro stronzate, non siamo Facebook.' },
   { q: 'Sparisci', a: 'Scrivi /deleteme (art. 17 GDPR) e cancelliamo i tuoi log. /privacy mostra l’informativa (art. 13).' },
   { q: 'Open source, porco dio', a: 'Il codice è tutto su GitHub: controlla tu che non facciamo porcherie coi tuoi dati.' },

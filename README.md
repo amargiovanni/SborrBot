@@ -19,12 +19,12 @@
   <img src="https://img.shields.io/badge/TypeScript-bestemmie_tipizzate-3178c6?logo=typescript&logoColor=white" alt="TypeScript">
   <img src="https://img.shields.io/badge/Cloudflare_Workers-edge-f38020?logo=cloudflare&logoColor=white" alt="Cloudflare Workers">
   <img src="https://img.shields.io/badge/Astro-7-bc52ee?logo=astro&logoColor=white" alt="Astro 7">
-  <img src="https://img.shields.io/badge/test-71-22c55e" alt="71 test">
+  <img src="https://img.shields.io/badge/test-78-22c55e" alt="78 test">
   <img src="https://img.shields.io/badge/costo-0_%E2%82%AC-ff2e97" alt="0 euro">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licenza-MIT-lightgrey" alt="MIT"></a>
 </p>
 
-**Il bot Telegram piu sborrante che esista.** Ispirato al leggendario SpacoBot, ma piu cattivo, piu scurrile, piu bastardo e con un pannello admin che manco la NASA. Sotto il cofano: due Cloudflare Worker, un database D1, un bucket R2, un cervello su Workers AI, una coda di broadcast fatta in casa e **71 test** che girano dentro `workerd`. Il tutto sul piano Free, perche le porcherie si fanno gratis.
+**Il bot Telegram piu sborrante che esista.** Ispirato al leggendario SpacoBot, ma piu cattivo, piu scurrile, piu bastardo e con un pannello admin che manco la NASA. Sotto il cofano: due Cloudflare Worker, un database D1, un bucket R2, un cervello su Workers AI, una coda di broadcast fatta in casa e **78 test** che girano dentro `workerd`. Il tutto sul piano Free, perche le porcherie si fanno gratis.
 
 **Sito**: [sborrbot.soapboxmargio.workers.dev](https://sborrbot.soapboxmargio.workers.dev)
 
@@ -209,6 +209,16 @@ Tagga `@SborrrrBot_bot`, rispondi a un suo messaggio o scrivigli in privato: ris
 - Ogni gruppo la accende o spegne con `/ai on` e `/ai off`. Dal pannello: per gruppo (pagina Gruppi) o ovunque (Regole).
 - La pagina **AI** del pannello mostra neuroni di oggi, risposte, gruppi e utenti che consumano di più.
 
+### VOCALI, INTROMISSIONI E TG DEL GRUPPO
+
+| Cosa | Come |
+|------|------|
+| **Processo al vocale** | Rispondi a un vocale taggandolo (o mandaglielo in privato). Whisper trascrive, Gemma emette la sentenza. Massimo 3 minuti |
+| **Impiccione** | `/impiccione on`: ogni tanto entra da solo in una conversazione, pure sui vocali. Al massimo una volta ogni 30 minuti per gruppo |
+| **TG del gruppo** | `/tg on`: alle 22 italiane, se si e parlato abbastanza, va in onda il telegiornale infame. A richiesta con `/tg` |
+
+Impiccione e TG partono **spenti**. Il TG e l'unica cosa che conserva messaggi, per al massimo 24 ore; `/tg off` li cancella. `/ai off` spegne tutto quanto.
+
 ---
 
 ## Reazioni Emoji Automatiche
@@ -302,6 +312,8 @@ Il cron gira **ogni minuto** per controllare se ci sono messaggi da sparare. Pre
 | `/audio` | Lista categorie audio |
 | `/sticker` | Lista categorie sticker |
 | `/ai on` · `/ai off` | Accende o spegne le risposte AI nel gruppo |
+| `/impiccione on` · `off` | Intromissioni non richieste |
+| `/tg` · `/tg on` · `off` | TG del gruppo |
 | `/privacy` | Informativa privacy (GDPR Art. 13). Si, pure il bot delle bestemmie rispetta il GDPR |
 | `/mydata` | Visualizza i tuoi dati (GDPR Art. 15). Scopri quante volte hai scritto "fica" |
 | `/deleteme` | Cancella tutti i tuoi dati (GDPR Art. 17). Diritto all'oblio, come se non fossi mai esistito |
@@ -442,7 +454,8 @@ erDiagram
     text_responses { text content int is_active }
     media { text r2_key text telegram_file_id }
     groups { text telegram_chat_id int is_active int is_banned int ai_enabled }
-    ai_usage { text telegram_user_id text outcome int tokens_in int tokens_out }
+    ai_usage { text telegram_user_id text kind text outcome real neurons }
+    group_messages { text telegram_chat_id text name text text }
     command_logs { text telegram_user_id text command text created_at }
     bot_config { text key text value }
     sessions { text token "solo hash SHA-256" text expires_at }
@@ -450,7 +463,7 @@ erDiagram
     broadcast_queue { text chat_id text message_text }
 ```
 
-11 tabelle, piu `d1_migrations` di Wrangler. Le 2500+ frasi arrivano con le migrazioni. I file media **non sono nel repo**: si caricano dal pannello.
+12 tabelle, piu `d1_migrations` di Wrangler. Le 2500+ frasi arrivano con le migrazioni. I file media **non sono nel repo**: si caricano dal pannello.
 
 Chiavi di `bot_config` che il bot legge davvero:
 
@@ -522,7 +535,7 @@ Il bot delle bestemmie piu GDPR-consapevole del pianeta.
 
 **Raccoglie**: ID utente Telegram, username pubblico, comando, orario, ID del gruppo. Per le risposte AI anche l'esito e i token consumati, mai il testo.
 
-**Intelligenza artificiale**: il messaggio rivolto al bot passa da Cloudflare Workers AI per generare la risposta. Non viene salvato e non addestra modelli.
+**Intelligenza artificiale**: il messaggio rivolto al bot passa da Cloudflare Workers AI per generare la risposta. Non viene salvato e non addestra modelli. Unica eccezione: con `/tg on` i messaggi del gruppo restano in D1 al massimo 24 ore.
 
 | Comando | GDPR | Cosa fa |
 |---------|------|---------|
@@ -634,11 +647,11 @@ Il deploy e' **manuale**: fare merge non pubblica niente.
 
 ## Testing e CI
 
-Ti aspettavi spaghetti code scritto alle 3 di notte? Ciccati **71 test**.
+Ti aspettavi spaghetti code scritto alle 3 di notte? Ciccati **78 test**.
 
 | Suite | Quanti | Come |
 |-------|--------|------|
-| **Bot** | 62 | Dentro `workerd`, D1 vero con tutte le migrazioni applicate. Telegram finto, database no |
+| **Bot** | 69 | Dentro `workerd`, D1 vero con tutte le migrazioni applicate. Telegram finto, database no |
 | **Pannello** | 9 | Security header su ogni risposta (redirect compresi) e login che fallisce come deve |
 
 ```bash
@@ -656,9 +669,9 @@ Su ogni PR la CI fa typecheck, test, build e audit. `main` e' protetto: se e' ro
 | Comandi | 50+ |
 | Frasi precaricate | 2500+ |
 | Worker | 2 |
-| Tabelle | 11 |
-| Migrazioni | 20 file |
-| Test | 71 |
+| Tabelle | 12 |
+| Migrazioni | 21 file |
+| Test | 78 |
 | Consegne broadcast al minuto | 25 |
 | Giorni di memoria dei log | 90 |
 | Segni zodiacali | 12, tutti insultati equamente |
@@ -693,4 +706,4 @@ MIT License — fai quello cazzo che vuoi. Vedi [LICENSE](LICENSE).
 
 ---
 
-*Fatto con amore, bestemmie, 2500+ frasi di insulti, 71 test automatici e tanto caffe. Powered by Cloudflare Workers, D1 e R2. Infrastruttura enterprise al servizio della cazzata, con la CI che veglia sulle bestemmie.*
+*Fatto con amore, bestemmie, 2500+ frasi di insulti, 78 test automatici e tanto caffe. Powered by Cloudflare Workers, D1 e R2. Infrastruttura enterprise al servizio della cazzata, con la CI che veglia sulle bestemmie.*

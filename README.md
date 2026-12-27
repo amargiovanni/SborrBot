@@ -19,12 +19,12 @@
   <img src="https://img.shields.io/badge/TypeScript-bestemmie_tipizzate-3178c6?logo=typescript&logoColor=white" alt="TypeScript">
   <img src="https://img.shields.io/badge/Cloudflare_Workers-edge-f38020?logo=cloudflare&logoColor=white" alt="Cloudflare Workers">
   <img src="https://img.shields.io/badge/Astro-7-bc52ee?logo=astro&logoColor=white" alt="Astro 7">
-  <img src="https://img.shields.io/badge/test-57-22c55e" alt="57 test">
+  <img src="https://img.shields.io/badge/test-59-22c55e" alt="59 test">
   <img src="https://img.shields.io/badge/costo-0_%E2%82%AC-ff2e97" alt="0 euro">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licenza-MIT-lightgrey" alt="MIT"></a>
 </p>
 
-**Il bot Telegram piu sborrante che esista.** Ispirato al leggendario SpacoBot, ma piu cattivo, piu scurrile, piu bastardo e con un pannello admin che manco la NASA. Sotto il cofano: due Cloudflare Worker, un database D1, un bucket R2, una coda di broadcast fatta in casa e **57 test** che girano dentro `workerd`. Il tutto sul piano Free, perche le porcherie si fanno gratis.
+**Il bot Telegram piu sborrante che esista.** Ispirato al leggendario SpacoBot, ma piu cattivo, piu scurrile, piu bastardo e con un pannello admin che manco la NASA. Sotto il cofano: due Cloudflare Worker, un database D1, un bucket R2, una coda di broadcast fatta in casa e **59 test** che girano dentro `workerd`. Il tutto sul piano Free, perche le porcherie si fanno gratis.
 
 **Sito**: [sborrbot.soapboxmargio.workers.dev](https://sborrbot.soapboxmargio.workers.dev)
 
@@ -177,6 +177,22 @@ Nomina una squadra e il bot ti asfalta.
 | Keyword | Che succede |
 |---------|-------------|
 | `terapia`, `psicologo`, `seduta` | "Ci credo che vai dallo psicologo, ti serve" + reazione 🧠 |
+
+### Vita di merda quotidiana
+
+| Keyword | Che succede |
+|---------|-------------|
+| `inter`, `interista`, `nerazzurri` | Anti-Inter |
+| `lunedi` · `venerdi`, `weekend` | Il calendario ti insulta |
+| `lavoro`, `ufficio`, `riunione`, `il capo` | Solidarieta' zero |
+| `soldi`, `stipendio`, `bolletta`, `mutuo` | Sei povero e te lo ricorda |
+| `birra`, `vino`, `spritz`, `sbronza` | Il tuo fegato ringrazia |
+| `calcetto` | Le tue ginocchia |
+| `sesso`, `scopare`, `trombare` | Magari |
+| `cesso`, `cagare`, `diarrea` | Alta letteratura |
+| `traffico`, `parcheggio`, `multa` | Madonne in coda |
+| `vegano`, `tofu`, `seitan` | Grigliata negata |
+| `fantacalcio` | Hai lasciato la tripletta in panchina |
 
 ### CAPSLOCK (IL BOT SENTE CHE URLI)
 
@@ -596,11 +612,11 @@ Il deploy e' **manuale**: fare merge non pubblica niente.
 
 ## Testing e CI
 
-Ti aspettavi spaghetti code scritto alle 3 di notte? Ciccati **57 test**.
+Ti aspettavi spaghetti code scritto alle 3 di notte? Ciccati **59 test**.
 
 | Suite | Quanti | Come |
 |-------|--------|------|
-| **Bot** | 48 | Dentro `workerd`, D1 vero con tutte le migrazioni applicate. Telegram finto, database no |
+| **Bot** | 50 | Dentro `workerd`, D1 vero con tutte le migrazioni applicate. Telegram finto, database no |
 | **Pannello** | 9 | Security header su ogni risposta (redirect compresi) e login che fallisce come deve |
 
 ```bash
@@ -619,8 +635,8 @@ Su ogni PR la CI fa typecheck, test, build e audit. `main` e' protetto: se e' ro
 | Frasi precaricate | 2000+ |
 | Worker | 2 |
 | Tabelle | 10 |
-| Migrazioni | 17 file |
-| Test | 57 |
+| Migrazioni | 18 file |
+| Test | 59 |
 | Consegne broadcast al minuto | 25 |
 | Giorni di memoria dei log | 90 |
 | Segni zodiacali | 12, tutti insultati equamente |
@@ -655,4 +671,4 @@ MIT License — fai quello cazzo che vuoi. Vedi [LICENSE](LICENSE).
 
 ---
 
-*Fatto con amore, bestemmie, 2000+ frasi di insulti, 57 test automatici e tanto caffe. Powered by Cloudflare Workers, D1 e R2. Infrastruttura enterprise al servizio della cazzata, con la CI che veglia sulle bestemmie.*
+*Fatto con amore, bestemmie, 2000+ frasi di insulti, 59 test automatici e tanto caffe. Powered by Cloudflare Workers, D1 e R2. Infrastruttura enterprise al servizio della cazzata, con la CI che veglia sulle bestemmie.*

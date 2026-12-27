@@ -109,3 +109,60 @@
 .dark .custom-scrollbar::-webkit-scrollbar-thumb {
   background-color: #344054;
 }
+
+/* ===== Neon accents ===== */
+.dark body, body.min-h-screen { background-attachment: fixed; }
+.dark body {
+  background-image: radial-gradient(60rem 30rem at 0% -10%, rgba(255, 46, 151, 0.14), transparent),
+    radial-gradient(50rem 30rem at 110% 0%, rgba(34, 211, 238, 0.12), transparent);
+}
+.btn-primary {
+  background-image: linear-gradient(100deg, #e0218a, #7c5cff);
+  box-shadow: 0 6px 20px rgba(124, 92, 255, 0.35);
+}
+.btn-primary:active, .btn-secondary:active, .btn-danger:active { transform: scale(0.97); }
+
+/* ===== Phone tab bar ===== */
+.tabbar {
+  @apply fixed inset-x-0 bottom-0 z-[9000] flex border-t border-gray-200 bg-white/90 dark:border-gray-800 dark:bg-gray-900/90;
+  backdrop-filter: blur(16px);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tab { @apply flex min-h-[60px] flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-gray-500 dark:text-gray-400; }
+.tab-icon { @apply text-xl leading-none; }
+.tab-active { @apply text-gray-900 dark:text-white; box-shadow: inset 0 3px 0 #ff2e97; }
+
+/* ===== Phones and small tablets ===== */
+@media (max-width: 1023px) {
+  .input-field, select, textarea { font-size: 16px !important; } /* stops iOS zoom on focus */
+  .input-field:not(textarea) { min-height: 48px; }
+  .btn-primary, .btn-secondary, .btn-danger { min-height: 44px; }
+
+  .cat-rail > div { position: static !important; }
+  .cat-rail nav { display: flex; gap: 0.5rem; overflow-x: auto; max-height: none !important; scrollbar-width: none; }
+  .cat-rail nav a { flex: 0 0 auto; min-height: 44px; border-radius: 9999px; @apply border border-gray-200 dark:border-gray-800; }
+}
+
+@media (max-width: 767px) {
+  table, tbody, tr, td { display: block; width: 100%; min-width: 0 !important; }
+  thead { display: none; }
+  tbody tr { padding: 0.75rem 1rem; }
+  td {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
+    padding: 0.25rem 0 !important; text-align: right !important; white-space: normal !important;
+  }
+  td::before { content: attr(data-label); @apply text-xs uppercase tracking-wide text-gray-400; }
+  td[data-label='Azioni'] { justify-content: flex-end; }
+  td[data-label='Azioni']::before { display: none; }
+  td button, td a { min-height: 40px; padding-inline: 0.75rem; }
+  td[colspan] { justify-content: center; text-align: center !important; }
+  td[colspan]::before { display: none; }
+
+  /* Modals open as bottom sheets */
+  #modal { align-items: flex-end; z-index: 100000; }
+  #modal > div { width: 100%; max-width: none; margin: 0; max-height: 90vh; overflow-y: auto; border-radius: 24px 24px 0 0; padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

@@ -13,7 +13,8 @@
     {
       "binding": "DB",
       "database_name": "sborrbot-db",
-      "database_id": "7ae5a815-7c5d-49f7-8888-4cae06ebb600"
+      "database_id": "7ae5a815-7c5d-49f7-8888-4cae06ebb600",
+      "migrations_dir": "../migrations"
     }
   ],
   "r2_buckets": [{ "binding": "MEDIA_BUCKET", "bucket_name": "sborrbot-media" }],

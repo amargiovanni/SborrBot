@@ -1,11 +1,13 @@
 ---
+import TryMe from '../components/TryMe.astro';
 // Landing page - pubblica, senza autenticazione
 ---
 
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#04060f" />
   <title>SborrBot - Il bot Telegram più sborrante del web</title>
   <meta name="description" content="SborrBot: insulti personalizzati, oroscopi osceni, fake news sui tuoi amici e molto altro. Aggiungilo al tuo gruppo Telegram. Open source." />
   <meta property="og:title" content="SborrBot - Il bot Telegram più cattivo del web" />
@@ -89,7 +91,7 @@
 
     <div class="hero-stats">
       <div class="stat">
-        <span class="stat-num">3000+</span>
+        <span class="stat-num">2000+</span>
         <span class="stat-label">frasi di insulti</span>
       </div>
       <div class="stat-sep"></div>
@@ -112,6 +114,8 @@
     </div>
   </div>
 </section>
+
+<TryMe />
 
 <!-- ═══════════════════════ DEMO CHAT ═══════════════════════ -->
 <section class="demo" id="demo">
@@ -516,22 +520,7 @@
 
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-  :root {
-    --bg: #f8fafc;
-    --bg-alt: #f1f5f9;
-    --bg-card: #ffffff;
-    --text: #0f172a;
-    --text-muted: #64748b;
-    --text-faint: #94a3b8;
-    --border: #e2e8f0;
-    --primary: #2563eb;
-    --primary-light: #3b82f6;
-    --primary-bg: rgba(37, 99, 235, 0.06);
-    --primary-border: rgba(37, 99, 235, 0.15);
-    --code-bg: #f1f5f9;
-  }
-
-  @media (prefers-color-scheme: dark) {
+  @media all {
     :root {
       --bg: #04060f;
       --bg-alt: #0a0e1a;
@@ -592,7 +581,7 @@
     box-shadow: 0 1px 0 var(--border);
   }
 
-  @media (prefers-color-scheme: dark) {
+  @media all {
     .navbar.scrolled {
       background: rgba(4, 6, 15, 0.85);
     }
@@ -694,7 +683,7 @@
     background: var(--bg);
   }
 
-  @media (prefers-color-scheme: dark) {
+  @media all {
     .hero { background: #04060f; }
   }
 
@@ -708,7 +697,7 @@
     animation: gridDrift 25s linear infinite;
   }
 
-  @media (prefers-color-scheme: dark) {
+  @media all {
     .hero-bg {
       background-image:
         linear-gradient(rgba(37, 99, 235, 0.055) 1px, transparent 1px),
@@ -730,7 +719,7 @@
     display: none;
   }
 
-  @media (prefers-color-scheme: dark) {
+  @media all {
     .scanlines {
       display: block;
       background: repeating-linear-gradient(to bottom, transparent, transparent 2px, rgba(0,0,0,0.13) 2px, rgba(0,0,0,0.13) 4px);
@@ -738,7 +727,7 @@
   }
 
   .particles { position: absolute; inset: 0; pointer-events: none; z-index: 1; display: none; }
-  @media (prefers-color-scheme: dark) { .particles { display: block; } }
+  @media all { .particles { display: block; } }
 
   .particles span {
     position: absolute; bottom: -10px; border-radius: 50%; background: #3b82f6; opacity: 0;
@@ -807,7 +796,7 @@
     display: block;
   }
 
-  @media (prefers-color-scheme: dark) {
+  @media all {
     .avatar { border-color: rgba(37, 99, 235, 0.7); }
   }
 
@@ -820,7 +809,7 @@
     z-index: 1;
   }
 
-  @media (prefers-color-scheme: dark) {
+  @media all {
     .avatar-ring { border-color: rgba(37, 99, 235, 0.7); }
   }
 
@@ -830,7 +819,7 @@
     animation-delay: 0.9s;
   }
 
-  @media (prefers-color-scheme: dark) {
+  @media all {
     .ring2 { border-color: rgba(37, 99, 235, 0.3); }
   }
 
@@ -839,7 +828,7 @@
     50% { box-shadow: 0 0 22px rgba(37, 99, 235, 0.4), 0 0 55px rgba(37, 99, 235, 0.15); opacity: 0.75; }
   }
 
-  @media (prefers-color-scheme: dark) {
+  @media all {
     @keyframes ringGlow {
       0%, 100% { box-shadow: 0 0 10px rgba(37, 99, 235, 0.5), 0 0 28px rgba(37, 99, 235, 0.25); opacity: 1; }
       50% { box-shadow: 0 0 22px rgba(37, 99, 235, 1), 0 0 55px rgba(37, 99, 235, 0.5), 0 0 90px rgba(37, 99, 235, 0.2); opacity: 0.75; }
@@ -877,7 +866,7 @@
     display: none;
   }
 
-  @media (prefers-color-scheme: dark) {
+  @media all {
     .bot-name::before, .bot-name::after { display: block; }
     .bot-name::before { color: #60a5fa; animation: glitch1 5s infinite; clip-path: inset(0 0 100% 0); }
     .bot-name::after  { color: #f97316; animation: glitch2 5s infinite; clip-path: inset(100% 0 0 0); }
@@ -1101,7 +1090,7 @@
     box-shadow: 0 16px 48px rgba(0, 0, 0, 0.1);
   }
 
-  @media (prefers-color-scheme: dark) {
+  @media all {
     .chat-window { box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45); }
   }
 
@@ -1268,7 +1257,7 @@
     display: none;
   }
 
-  @media (prefers-color-scheme: dark) {
+  @media all {
     .sticky-cta { background: rgba(4, 6, 15, 0.88); }
   }
 
@@ -1343,7 +1332,7 @@
     border-color: var(--primary-border);
   }
 
-  @media (prefers-color-scheme: dark) {
+  @media all {
     .feat-card:hover {
       box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
     }
@@ -1564,7 +1553,7 @@
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.06);
   }
 
-  @media (prefers-color-scheme: dark) {
+  @media all {
     .code-window {
       background: #0a0e1a;
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
@@ -1580,7 +1569,7 @@
     border-bottom: 1px solid var(--border);
   }
 
-  @media (prefers-color-scheme: dark) {
+  @media all {
     .code-bar { background: #0d1117; }
   }
 
@@ -1955,6 +1944,32 @@
   .feat-card.animate-on-scroll:nth-child(8) { transition-delay: 0.35s; }
   .feat-card.animate-on-scroll:nth-child(9) { transition-delay: 0.4s; }
   .feat-card.animate-on-scroll:nth-child(10) { transition-delay: 0.45s; }
+
+  /* ── Neon layer ── */
+  :root { color-scheme: dark; --neon: linear-gradient(100deg, #ff2e97 0%, #7c5cff 55%, #22d3ee 100%); }
+  .cta-primary {
+    background: var(--neon); background-size: 180% 100%; min-height: 52px; border: 0;
+    box-shadow: 0 0 28px rgba(255, 46, 151, 0.4), 0 8px 30px rgba(124, 92, 255, 0.35);
+    animation: neon-slide 6s ease-in-out infinite alternate;
+  }
+  .cta-primary:active { transform: scale(0.97); }
+  .bot-name, .section-title, .cta-title {
+    background: var(--neon); -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .feat-card:hover { border-color: #7c5cff; box-shadow: 0 0 30px rgba(124, 92, 255, 0.25); }
+  .nav-inner .nav-links a { min-height: 44px; display: inline-flex; align-items: center; }
+  @keyframes neon-slide { to { background-position: 100% 0; } }
+  @media (max-width: 600px) {
+    .section-inner { padding: 0 1rem; }
+    .hero-ctas, .hero-ctas a, .demo-cta .cta-primary, .mid-cta .cta-primary, .cta-big { width: 100%; justify-content: center; }
+    .navbar { padding: 0 1rem; }
+    body { padding-bottom: env(safe-area-inset-bottom); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .msg-anim, .animate-on-scroll { opacity: 1 !important; transform: none !important; }
+  }
 </style>
 
 </body>

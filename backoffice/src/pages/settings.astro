@@ -12,8 +12,8 @@ if (env?.DB) {
 const configMeta: Record<string, { label: string; description: string; type: string; icon: string; section: string }> = {
   bot_name: { label: 'Nome Bot', description: 'Il nome del bot mostrato nei messaggi', type: 'text', icon: '🤖', section: 'general' },
   rate_limit_per_minute: { label: 'Rate Limit', description: 'Numero massimo di comandi per utente al minuto', type: 'number', icon: '⏱️', section: 'limits' },
-  nsfw_default: { label: 'NSFW abilitato', description: 'Abilita comandi foto NSFW di default per i nuovi gruppi', type: 'toggle', icon: '🔞', section: 'features' },
-  audio_default: { label: 'Audio abilitato', description: 'Abilita comandi audio di default per i nuovi gruppi', type: 'toggle', icon: '🔊', section: 'features' },
+  nsfw_default: { label: 'Foto NSFW', description: 'I comandi foto rispondono in tutti i gruppi', type: 'toggle', icon: '🔞', section: 'features' },
+  audio_default: { label: 'Audio', description: 'I comandi audio rispondono in tutti i gruppi', type: 'toggle', icon: '🔊', section: 'features' },
 };
 
 const sections = [
@@ -50,7 +50,7 @@ function getConfigBySection(sectionKey: string) {
             {sectionItems.map((item: any) => {
               const meta = configMeta[item.key];
               return (
-                <div class="px-6 py-4 flex items-center justify-between gap-4" data-config-key={item.key}>
+                <div class="px-4 py-4 flex flex-wrap items-center justify-between gap-3 sm:px-6" data-config-key={item.key}>
                   <div class="flex items-center gap-4">
                     <div class="w-10 h-10 rounded-xl bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-lg flex-shrink-0">{meta?.icon || '⚙️'}</div>
                     <div>
@@ -72,12 +72,12 @@ function getConfigBySection(sectionKey: string) {
                         }`} />
                       </button>
                     ) : (
-                      <div class="flex gap-2 items-center">
+                      <div class="flex w-full gap-2 items-center sm:w-auto">
                         <input
                           type={(meta?.type || 'text') as any}
                           value={item.value}
                           data-input-config={item.key}
-                          class="input-field w-48"
+                          class="input-field min-w-0 flex-1 sm:w-48"
                         />
                         <button
                           data-save-config={item.key}
@@ -105,7 +105,7 @@ function getConfigBySection(sectionKey: string) {
         </div>
         <div class="divide-y divide-gray-200 dark:divide-gray-800">
           {config.filter((item: any) => !configMeta[item.key]).map((item: any) => (
-            <div class="px-6 py-4 flex items-center justify-between gap-4" data-config-key={item.key}>
+            <div class="px-4 py-4 flex flex-wrap items-center justify-between gap-3 sm:px-6" data-config-key={item.key}>
               <div class="flex items-center gap-4">
                 <div class="w-10 h-10 rounded-xl bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-lg flex-shrink-0">⚙️</div>
                 <div>

@@ -1,4 +1,5 @@
 ---
+import '../styles/global.css';
 interface Props {
   title: string;
   showSidebar?: boolean;
@@ -21,6 +22,13 @@ const navItems = [
   { href: '/settings', label: 'Impostazioni', icon: 'settings' },
 ];
 
+const tabs = [
+  { href: '/dashboard', label: 'Home', icon: '📊' },
+  { href: '/content/texts', label: 'Testi', icon: '💬' },
+  { href: '/content/photos', label: 'Foto', icon: '📸' },
+  { href: '/scheduler', label: 'Invii', icon: '⏰' },
+];
+
 const svgIcons: Record<string, string> = {
   dashboard: '<path fill-rule="evenodd" clip-rule="evenodd" d="M5.5 3.25C4.25736 3.25 3.25 4.25736 3.25 5.5V8.99998C3.25 10.2426 4.25736 11.25 5.5 11.25H9C10.2426 11.25 11.25 10.2426 11.25 8.99998V5.5C11.25 4.25736 10.2426 3.25 9 3.25H5.5ZM4.75 5.5C4.75 5.08579 5.08579 4.75 5.5 4.75H9C9.41421 4.75 9.75 5.08579 9.75 5.5V8.99998C9.75 9.41419 9.41421 9.74998 9 9.74998H5.5C5.08579 9.74998 4.75 9.41419 4.75 8.99998V5.5ZM5.5 12.75C4.25736 12.75 3.25 13.7574 3.25 15V18.5C3.25 19.7426 4.25736 20.75 5.5 20.75H9C10.2426 20.75 11.25 19.7427 11.25 18.5V15C11.25 13.7574 10.2426 12.75 9 12.75H5.5ZM4.75 15C4.75 14.5858 5.08579 14.25 5.5 14.25H9C9.41421 14.25 9.75 14.5858 9.75 15V18.5C9.75 18.9142 9.41421 19.25 9 19.25H5.5C5.08579 19.25 4.75 18.9142 4.75 18.5V15ZM12.75 5.5C12.75 4.25736 13.7574 3.25 15 3.25H18.5C19.7426 3.25 20.75 4.25736 20.75 5.5V8.99998C20.75 10.2426 19.7426 11.25 18.5 11.25H15C13.7574 11.25 12.75 10.2426 12.75 8.99998V5.5ZM15 4.75C14.5858 4.75 14.25 5.08579 14.25 5.5V8.99998C14.25 9.41419 14.5858 9.74998 15 9.74998H18.5C18.9142 9.74998 19.25 9.41419 19.25 8.99998V5.5C19.25 5.08579 18.9142 4.75 18.5 4.75H15ZM15 12.75C13.7574 12.75 12.75 13.7574 12.75 15V18.5C12.75 19.7426 13.7574 20.75 15 20.75H18.5C19.7426 20.75 20.75 19.7427 20.75 18.5V15C20.75 13.7574 19.7426 12.75 18.5 12.75H15ZM14.25 15C14.25 14.5858 14.5858 14.25 15 14.25H18.5C18.9142 14.25 19.25 14.5858 19.25 15V18.5C19.25 18.9142 18.9142 19.25 18.5 19.25H15C14.5858 19.25 14.25 18.9142 14.25 18.5V15Z" fill=""/>',
   forms: '<path fill-rule="evenodd" clip-rule="evenodd" d="M5.5 3.25C4.25736 3.25 3.25 4.25736 3.25 5.5V18.5C3.25 19.7426 4.25736 20.75 5.5 20.75H18.5001C19.7427 20.75 20.7501 19.7426 20.7501 18.5V5.5C20.7501 4.25736 19.7427 3.25 18.5001 3.25H5.5ZM4.75 5.5C4.75 5.08579 5.08579 4.75 5.5 4.75H18.5001C18.9143 4.75 19.2501 5.08579 19.2501 5.5V18.5C19.2501 18.9142 18.9143 19.25 18.5001 19.25H5.5C5.08579 19.25 4.75 18.9142 4.75 18.5V5.5ZM6.25005 9.7143C6.25005 9.30008 6.58583 8.9643 7.00005 8.9643L17 8.96429C17.4143 8.96429 17.75 9.30008 17.75 9.71429C17.75 10.1285 17.4143 10.4643 17 10.4643L7.00005 10.4643C6.58583 10.4643 6.25005 10.1285 6.25005 9.7143ZM6.25005 14.2857C6.25005 13.8715 6.58583 13.5357 7.00005 13.5357H17C17.4143 13.5357 17.75 13.8715 17.75 14.2857C17.75 14.6999 17.4143 15.0357 17 15.0357H7.00005C6.58583 15.0357 6.25005 14.6999 6.25005 14.2857Z" fill=""/>',
@@ -39,7 +47,8 @@ const svgIcons: Record<string, string> = {
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c111d" />
   <title>{title} - SborrBot Admin</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -118,6 +127,8 @@ const svgIcons: Record<string, string> = {
                 </svg>
               </button>
 
+              <button type="button" data-search-open aria-label="Cerca" class="flex h-11 w-11 items-center justify-center rounded-lg border border-gray-200 text-lg lg:hidden dark:border-gray-800">🔍</button>
+
               <!-- Search -->
               <div class="hidden lg:block">
                 <button
@@ -175,10 +186,24 @@ const svgIcons: Record<string, string> = {
         </header>
 
         <!-- Main Content -->
-        <main class="flex-1 overflow-auto p-4 md:p-6 2xl:p-10">
+        <main class="flex-1 overflow-auto p-4 pb-28 md:p-6 md:pb-28 lg:pb-10 2xl:p-10">
           <slot />
         </main>
       </div>
+
+      <!-- Phone tab bar -->
+      <nav class="tabbar lg:hidden" aria-label="Navigazione principale">
+        {tabs.map(tab => (
+          <a href={tab.href} class:list={['tab', currentPath.startsWith(tab.href) && 'tab-active']} aria-current={currentPath.startsWith(tab.href) ? 'page' : undefined}>
+            <span class="tab-icon" aria-hidden="true">{tab.icon}</span>
+            <span>{tab.label}</span>
+          </a>
+        ))}
+        <button type="button" class="tab" data-more>
+          <span class="tab-icon" aria-hidden="true">☰</span>
+          <span>Altro</span>
+        </button>
+      </nav>
     </div>
   ) : (
     <main>
@@ -209,7 +234,22 @@ const svgIcons: Record<string, string> = {
   <script>
     // Theme and mobile sidebar
     const root = document.documentElement;
-    root.classList.toggle('dark', localStorage.getItem('darkMode') === 'true');
+    root.classList.toggle('dark', localStorage.getItem('darkMode') !== 'false');
+
+    // On phones tables become stacked cards: each cell carries its column name.
+    document.querySelectorAll('table').forEach((table) => {
+      const heads = [...table.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+      table.querySelectorAll('tbody tr').forEach((row) => {
+        [...row.children].forEach((cell, i) => cell.setAttribute('data-label', heads[i] ?? ''));
+      });
+    });
+    document.querySelector('[data-search-open]')?.addEventListener('click', () => {
+      document.getElementById('search-trigger')?.click();
+    });
+    document.querySelector('[data-more]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setSidebar(true);
+    });
     document.querySelector('[data-dark-toggle]')?.addEventListener('click', () => {
       localStorage.setItem('darkMode', String(root.classList.toggle('dark')));
     });

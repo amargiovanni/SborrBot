@@ -3,6 +3,7 @@ import { TelegramApi } from './services/telegram';
 import { handleUpdate } from './bot';
 import { processNewscasts } from './services/newscast';
 import { processImageSuggestions } from './services/images';
+import { checkReachability, isGone, markGone } from './services/reachability';
 import { purgeGroupMessages } from './services/group-ai';
 import { purgeOldLogs, getDueScheduledMessages, claimScheduledMessage, enqueueBroadcast, takeDeliveries } from './services/db';
 
@@ -23,9 +24,13 @@ export async function processScheduledMessages(env: Env, now = new Date()): Prom
   const deliveries = await takeDeliveries(env.DB, BROADCAST_PER_RUN);
   const results = await Promise.allSettled(deliveries.map((d) => api.sendMessage(d.chat_id, d.message_text)));
   let sent = 0;
-  for (const r of results) {
-    if (r.status === 'fulfilled' && r.value.ok) sent++;
-    else console.error('Scheduled delivery failed:', r.status === 'rejected' ? r.reason : r.value.description);
+  for (const [i, r] of results.entries()) {
+    if (r.status === 'fulfilled' && r.value.ok) {
+      sent++;
+      continue;
+    }
+    console.error('Scheduled delivery failed:', r.status === 'rejected' ? r.reason : r.value.description);
+    if (r.status === 'fulfilled' && isGone(r.value.description)) await markGone(env.DB, deliveries[i].chat_id);
   }
   return sent;
 }
@@ -50,6 +55,8 @@ export default {
     await purgeGroupMessages(env.DB);
     await processNewscasts(env);
     await processImageSuggestions(env);
+
+    await checkReachability(env).catch((e) => console.error('Reachability sweep failed:', e));
 
     // Process scheduled messages (every minute)
     const sent = await processScheduledMessages(env);

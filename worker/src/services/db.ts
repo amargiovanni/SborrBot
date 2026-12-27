@@ -62,7 +62,7 @@ export async function setGroupActive(db: D1Database, chatId: string, active: boo
   await db
     .prepare(
       `INSERT INTO groups (telegram_chat_id, is_active, chatter_enabled, tg_enabled) VALUES (?, ?, 1, 1)
-       ON CONFLICT(telegram_chat_id) DO UPDATE SET is_active = ?, updated_at = datetime('now')`
+       ON CONFLICT(telegram_chat_id) DO UPDATE SET is_active = ?, gone_at = NULL, updated_at = datetime('now')`
     )
     .bind(chatId, active ? 1 : 0, active ? 1 : 0)
     .run();
@@ -72,7 +72,7 @@ export async function ensureGroup(db: D1Database, chatId: string, title: string 
   await db
     .prepare(
       `INSERT INTO groups (telegram_chat_id, title, chatter_enabled, tg_enabled) VALUES (?, ?, 1, 1)
-       ON CONFLICT(telegram_chat_id) DO UPDATE SET title = COALESCE(?, title), updated_at = datetime('now')`
+       ON CONFLICT(telegram_chat_id) DO UPDATE SET title = COALESCE(?, title), gone_at = NULL, updated_at = datetime('now')`
     )
     .bind(chatId, title, title)
     .run();
@@ -275,7 +275,7 @@ export async function enqueueBroadcast(db: D1Database, text: string, targetChatI
   const insert = 'INSERT INTO broadcast_queue (message_text, chat_id) ';
   await (targetChatId
     ? db.prepare(`${insert}VALUES (?, ?)`).bind(text, targetChatId)
-    : db.prepare(`${insert}SELECT ?, telegram_chat_id FROM groups WHERE is_active = 1 AND is_banned = 0`).bind(text)
+    : db.prepare(`${insert}SELECT ?, telegram_chat_id FROM groups WHERE is_active = 1 AND is_banned = 0 AND gone_at IS NULL`).bind(text)
   ).run();
 }
 

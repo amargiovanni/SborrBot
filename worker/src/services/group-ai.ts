@@ -89,7 +89,7 @@ export async function claimNewscasts(db: D1Database, today: string, minMessages:
   const { results } = await db
     .prepare(
       `SELECT g.telegram_chat_id AS id FROM groups g
-       WHERE g.tg_enabled = 1 AND g.ai_enabled = 1 AND g.is_active = 1 AND g.is_banned = 0
+       WHERE g.tg_enabled = 1 AND g.ai_enabled = 1 AND g.is_active = 1 AND g.is_banned = 0 AND g.gone_at IS NULL
          AND COALESCE(g.last_tg_date, '') != ?1
          AND (SELECT COUNT(*) FROM group_messages m WHERE m.telegram_chat_id = g.telegram_chat_id
               AND m.created_at > datetime('now', '-24 hours')) >= ?2

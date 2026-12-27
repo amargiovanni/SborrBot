@@ -212,7 +212,7 @@ export async function handleSlashCommand(
         '• Username \\(se disponibile\\)\n' +
         '• Comandi inviati e tipo di risposta\n' +
         '• Data e ora di ogni interazione\n\n' +
-        '*Intelligenza artificiale:* se mi tagghi, mi rispondi o mi scrivi in privato, quel messaggio viene elaborato da Cloudflare Workers AI per generare la risposta\\. Non viene salvato né usato per addestrare modelli\\. Lo stesso vale per i vocali che mi fate giudicare\\. Con /impiccione on qualche messaggio non rivolto a me passa dall\'AI\\. Con /tg on i messaggi del gruppo restano salvati al massimo 24 ore per il telegiornale\\.\n\n' +
+        '*Intelligenza artificiale:* se mi tagghi, mi rispondi o mi scrivi in privato, quel messaggio viene elaborato da Cloudflare Workers AI per generare la risposta\\. Non viene salvato né usato per addestrare modelli\\. Lo stesso vale per i vocali che mi fate giudicare\\. Ogni tanto qualche messaggio non rivolto a me passa dall\'AI\\. I messaggi del gruppo restano salvati al massimo 24 ore per il telegiornale\\. Si spegne con /impiccione off e /tg off\\.\n\n' +
         '*Finalità:* funzionamento del bot e statistiche di utilizzo\\.\n' +
         '*Conservazione:* i log vengono eliminati automaticamente dopo 90 giorni\\.\n' +
         '*Base giuridica:* legittimo interesse \\(Art\\. 6\\.1\\.f GDPR\\)\\.\n\n' +

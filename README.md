@@ -214,10 +214,10 @@ Tagga `@SborrrrBot_bot`, rispondi a un suo messaggio o scrivigli in privato: ris
 | Cosa | Come |
 |------|------|
 | **Processo al vocale** | Rispondi a un vocale taggandolo (o mandaglielo in privato). Whisper trascrive, Gemma emette la sentenza. Massimo 3 minuti |
-| **Impiccione** | `/impiccione on`: ogni tanto entra da solo in una conversazione, pure sui vocali. Al massimo una volta ogni 30 minuti per gruppo |
+| **Impiccione** | `/impiccione on`: ogni tanto entra da solo in una conversazione, pure sui vocali. Al massimo una volta ogni 2 ore per gruppo |
 | **TG del gruppo** | `/tg on`: alle 22 italiane, se si e parlato abbastanza, va in onda il telegiornale infame. A richiesta con `/tg` |
 
-Impiccione e TG partono **spenti**. Il TG e l'unica cosa che conserva messaggi, per al massimo 24 ore; `/tg off` li cancella. `/ai off` spegne tutto quanto.
+Impiccione e TG sono **accesi** in tutti i gruppi: `/impiccione off` e `/tg off` li spengono. Il TG e l'unica cosa che conserva messaggi, per al massimo 24 ore; `/tg off` li cancella. `/ai off` spegne tutto quanto.
 
 ---
 
@@ -535,7 +535,7 @@ Il bot delle bestemmie piu GDPR-consapevole del pianeta.
 
 **Raccoglie**: ID utente Telegram, username pubblico, comando, orario, ID del gruppo. Per le risposte AI anche l'esito e i token consumati, mai il testo.
 
-**Intelligenza artificiale**: il messaggio rivolto al bot passa da Cloudflare Workers AI per generare la risposta. Non viene salvato e non addestra modelli. Unica eccezione: con `/tg on` i messaggi del gruppo restano in D1 al massimo 24 ore.
+**Intelligenza artificiale**: il messaggio rivolto al bot passa da Cloudflare Workers AI per generare la risposta. Non viene salvato e non addestra modelli. Unica eccezione: finché il TG è acceso i messaggi del gruppo restano in D1 al massimo 24 ore.
 
 | Comando | GDPR | Cosa fa |
 |---------|------|---------|
@@ -670,7 +670,7 @@ Su ogni PR la CI fa typecheck, test, build e audit. `main` e' protetto: se e' ro
 | Frasi precaricate | 2500+ |
 | Worker | 2 |
 | Tabelle | 12 |
-| Migrazioni | 21 file |
+| Migrazioni | 22 file |
 | Test | 78 |
 | Consegne broadcast al minuto | 25 |
 | Giorni di memoria dei log | 90 |

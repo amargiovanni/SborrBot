@@ -51,7 +51,8 @@ describe('voice trial', () => {
 describe('butting in', () => {
   const chatter = () => handleUpdate(update({ text: 'domani porto io le pizze ragazzi' }), withAi());
 
-  it('stays quiet unless the group asked for it', async () => {
+  it('stays quiet where the group switched it off', async () => {
+    await env.DB.prepare("INSERT INTO groups (telegram_chat_id, chatter_enabled) VALUES ('-55', 0)").run();
     vi.spyOn(Math, 'random').mockReturnValue(0);
     await chatter();
     expect(run).not.toHaveBeenCalled();
@@ -70,6 +71,7 @@ describe('butting in', () => {
 
 describe('newscast', () => {
   it('keeps messages only where the newscast is on', async () => {
+    await env.DB.prepare("INSERT INTO groups (telegram_chat_id, tg_enabled) VALUES ('-55', 0)").run();
     await handleUpdate(update({ text: 'oggi niente di nuovo ragazzi' }), withAi());
     expect(await count('group_messages')).toBe(0);
     await env.DB.prepare("UPDATE groups SET tg_enabled = 1 WHERE telegram_chat_id = '-55'").run();

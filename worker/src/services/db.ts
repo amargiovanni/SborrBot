@@ -61,7 +61,7 @@ export async function isGroupActive(db: D1Database, chatId: string): Promise<boo
 export async function setGroupActive(db: D1Database, chatId: string, active: boolean): Promise<void> {
   await db
     .prepare(
-      `INSERT INTO groups (telegram_chat_id, is_active) VALUES (?, ?)
+      `INSERT INTO groups (telegram_chat_id, is_active, chatter_enabled, tg_enabled) VALUES (?, ?, 1, 1)
        ON CONFLICT(telegram_chat_id) DO UPDATE SET is_active = ?, updated_at = datetime('now')`
     )
     .bind(chatId, active ? 1 : 0, active ? 1 : 0)
@@ -71,7 +71,7 @@ export async function setGroupActive(db: D1Database, chatId: string, active: boo
 export async function ensureGroup(db: D1Database, chatId: string, title: string | null): Promise<void> {
   await db
     .prepare(
-      `INSERT INTO groups (telegram_chat_id, title) VALUES (?, ?)
+      `INSERT INTO groups (telegram_chat_id, title, chatter_enabled, tg_enabled) VALUES (?, ?, 1, 1)
        ON CONFLICT(telegram_chat_id) DO UPDATE SET title = COALESCE(?, title), updated_at = datetime('now')`
     )
     .bind(chatId, title, title)

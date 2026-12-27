@@ -5,7 +5,7 @@ export type AiSwitch = 'ai_enabled' | 'chatter_enabled' | 'tg_enabled';
 export type AiKind = 'reply' | 'voice' | 'chime' | 'tg';
 export type AiOutcome = 'ok' | 'quota' | 'cap' | 'error';
 
-export const CHIME_COOLDOWN_MINUTES = 30;
+export const CHIME_COOLDOWN_MINUTES = 120;
 const TG_COOLDOWN_MINUTES = 30;
 const TG_MAX_LINES = 80;
 

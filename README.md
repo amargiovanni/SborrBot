@@ -14,13 +14,28 @@
   <br><br>
 </p>
 
-**Il bot Telegram piu sborrante che esista.** Ispirato al leggendario SpacoBot, ma piu cattivo, piu scurrile, piu bastardo e con un pannello admin che manco la NASA. Oltre **2000 frasi** precaricate nel database, tutte scritte con l'odio e la poesia di chi ha visto cose che voi umani non potete immaginare.
+<p align="center">
+  <a href="https://github.com/amargiovanni/SborrBot/actions/workflows/ci.yml"><img src="https://github.com/amargiovanni/SborrBot/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/TypeScript-bestemmie_tipizzate-3178c6?logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Cloudflare_Workers-edge-f38020?logo=cloudflare&logoColor=white" alt="Cloudflare Workers">
+  <img src="https://img.shields.io/badge/Astro-7-bc52ee?logo=astro&logoColor=white" alt="Astro 7">
+  <img src="https://img.shields.io/badge/test-52-22c55e" alt="52 test">
+  <img src="https://img.shields.io/badge/costo-0_%E2%82%AC-ff2e97" alt="0 euro">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licenza-MIT-lightgrey" alt="MIT"></a>
+</p>
 
-Insulta i tuoi amici, mandali affanculo con stile, bestemmia come Germano Mosconi, fai piovere tette e culi nelle chat di gruppo, fai l'esorcismo al collega stronzo, mettilo all'asta su eBay e fagli la televendita come Mastrota. Tutto su Cloudflare Workers, perche anche le porcherie meritano un'infrastruttura enterprise da paura.
+**Il bot Telegram piu sborrante che esista.** Ispirato al leggendario SpacoBot, ma piu cattivo, piu scurrile, piu bastardo e con un pannello admin che manco la NASA. Sotto il cofano: due Cloudflare Worker, un database D1, un bucket R2, una coda di broadcast fatta in casa e **52 test** che girano dentro `workerd`. Il tutto sul piano Free, perche le porcherie si fanno gratis.
 
-E non e mica scritto col culo: **52 test automatici**, CI su GitHub Actions con branch protection, messaggi in **MarkdownV2** con escaping certificato a prova di 400, e retry automatico quando Telegram fa il prezioso col rate limit. Il codice delle bestemmie piu ingegnerizzato d'Europa.
+**Sito**: [sborrbot.soapboxmargio.workers.dev](https://sborrbot.soapboxmargio.workers.dev)
 
-**Landing page**: [sborrbot.soapboxmargio.workers.dev](https://sborrbot.soapboxmargio.workers.dev)
+<p align="center">
+  <img src=".github/screenshots/mobile.webp" alt="Landing, generatore di insulti, dashboard e scheduler su smartphone (dati di prova)" width="900">
+  <br><sub>Pensato per il pollice. Numeri e gruppi nel pannello sono dati di prova.</sub>
+</p>
+
+### Indice
+
+[Cosa fa](#che-cazzo-fa-questo-bot) · [Comandi](#comandi-testuali-scrivi-e-godi) · [Architettura](#architettura) · [Anatomia di un messaggio](#anatomia-di-un-messaggio) · [Decisioni tecniche](#le-decisioni-tecniche-cioe-la-roba-bella) · [Dati](#modello-dati) · [Sicurezza](#sicurezza) · [Privacy](#privacy-e-gdpr) · [Setup](#setup) · [Deploy](#deploy) · [Runbook](#runbook-quando-va-tutto-a-puttane) · [Test e CI](#testing-e-ci)
 
 ---
 
@@ -267,474 +282,353 @@ Il cron gira **ogni minuto** per controllare se ci sono messaggi da sparare. Pre
 
 ## Architettura
 
-```
-                        +------------------+
-                        |  Telegram API    |
-                        +--------+---------+
-                                 | Webhook POST
-                                 v
-+------------------+     +-------+--------+     +------------------+
-|   Astro SSR      |     | CF Worker      |     | OpenWeatherMap   |
-|   Backoffice     |     | (Bot Handler)  |     | API              |
-|   + Tailwind     |     +--+-------+-----+     +------------------+
-+--------+---------+        |       |
-         |                  v       v
-         |            +-----+--+ +--+------+
-         +----------->|   D1   | |   R2    |
-                      |Database| | Storage |
-                      +--------+ +---------+
+```mermaid
+flowchart LR
+    TG([Telegram]) -- "POST /webhook<br/>+ secret token" --> BOT
+    CRON((Cron)) -- "ogni minuto<br/>e alle 03:00 UTC" --> BOT
+    ADMIN([Tu, col telefono]) -- "HTTPS + Turnstile" --> WEB
 
-Cron Triggers:
-  * * * * *     --> Worker --> Check messaggi programmati
-  0 3 * * *     --> Worker --> Purge logs > 90 giorni
+    subgraph CF [Cloudflare, piano Free]
+        BOT[sborrbot-worker<br/>bot e cron]
+        WEB[sborrbot<br/>Astro 7 SSR + asset statici]
+        D1[(D1<br/>sborrbot-db)]
+        R2[(R2 privato<br/>sborrbot-media)]
+        BOT <--> D1
+        WEB <--> D1
+        BOT <--> R2
+        WEB <--> R2
+    end
+
+    BOT -- Bot API --> TG
+    BOT -- meteo --> OWM([OpenWeatherMap])
 ```
 
-### Stack Tecnologico
+Due Worker separati, stesso database e stesso bucket. Il bot non sa che esiste il pannello: si parlano solo attraverso D1. Se il pannello esplode, il bot continua a insultare.
 
 | Componente | Tecnologia |
 |-----------|------------|
-| **Bot** | Cloudflare Worker (TypeScript) |
-| **Database** | Cloudflare D1 (SQLite at the edge) |
-| **Media Storage** | Cloudflare R2 (S3-compatible, zero egress fees) |
-| **Backoffice** | Astro 7 + Tailwind CSS su Cloudflare Workers con asset statici |
-| **Landing Page** | Astro SSR, stesso Worker del backoffice |
-| **Auth** | Session cookie + D1 + Cloudflare Turnstile CAPTCHA |
-| **Meteo** | OpenWeatherMap API (real-time) |
-| **Cron** | Cloudflare Cron Triggers (broadcast ogni minuto + purge log giornaliero) |
-| **Contenuti** | 2000+ frasi pre-caricate in 40+ categorie |
-| **Messaggi** | Telegram MarkdownV2 con escaping completo (tagged template `mdv2`) |
-| **Testing** | Vitest + `@cloudflare/vitest-plugin` (worker) e Vitest puro (backoffice) |
-| **CI** | GitHub Actions: typecheck, 52 test, build, npm audit. Branch protection su `main` |
+| **Bot** | Cloudflare Worker, TypeScript, zero framework |
+| **Sito e pannello** | Astro 7 SSR + Tailwind CSS su Workers con asset statici |
+| **Database** | D1 (SQLite), migrazioni SQL versionate |
+| **Media** | R2, bucket privato, niente URL pubblici |
+| **Auth** | Sessioni su D1, Turnstile, rate limit sul login |
+| **Messaggi** | Telegram MarkdownV2 |
+| **Test** | Vitest + `@cloudflare/vitest-plugin` (bot), Vitest (pannello) |
+| **CI** | GitHub Actions con action pinnate per SHA, `npm audit`, Dependabot |
 
-### Struttura del Progetto
+## Anatomia di un messaggio
 
-```
-SborrBot/
-├── worker/                 # Il cervello del bot (Cloudflare Worker)
-│   ├── src/
-│   │   ├── index.ts        # Entry point: webhook + cron scheduler (broadcast + purge)
-│   │   ├── bot.ts          # Dispatcher principale + emoji reactions
-│   │   ├── types.ts        # Env interface
-│   │   ├── commands/
-│   │   │   ├── slash.ts    # /start, /help, /privacy, /mydata, /deleteme, /info, /testo, /foto, /audio, /sticker
-│   │   │   ├── text.ts     # 30+ comandi testuali + auto-trigger + capslock detection
-│   │   │   ├── media.ts    # Audio e foto (R2 -> Telegram con caching file_id)
-│   │   │   ├── sticker.ts  # Sticker per file_id
-│   │   │   └── control.ts  # zitto/sveglia
-│   │   ├── middleware/
-│   │   │   ├── group-check.ts  # Verifica se il bot e attivo nel gruppo + auto-tracking
-│   │   │   └── logger.ts       # Logga ogni comando su D1 (chi, dove, quando, cosa)
-│   │   ├── services/
-│   │   │   ├── db.ts        # Query D1 (random content, GDPR, group users, scheduling)
-│   │   │   ├── storage.ts   # Lettura R2 (getMediaFile, getMediaAsArrayBuffer)
-│   │   │   ├── telegram.ts  # Client API Telegram + retry automatico sui 429 (retry_after ≤ 5s)
-│   │   │   └── weather.ts   # Client OpenWeatherMap (8 categorie meteo x 8 template)
-│   │   └── utils/
-│   │       └── markdown.ts  # Escaping MarkdownV2 + tagged template mdv2 (18 caratteri maledetti)
-│   ├── test/                # 43 test in workerd con D1 vero e migrazioni applicate
-│   └── wrangler.jsonc
-│
-├── backoffice/             # Pannello admin + landing page (Astro + Tailwind)
-│   ├── src/
-│   │   ├── layouts/Layout.astro    # Layout dark con sidebar responsive
-│   │   ├── middleware.ts           # Auth guard (session + D1 + path normalization)
-│   │   ├── pages/
-│   │   │   ├── index.astro         # Landing page pubblica
-│   │   │   ├── login.astro         # Login (Turnstile CAPTCHA + credenziali)
-│   │   │   ├── dashboard.astro     # Statistiche, trend, grafici, top utenti/gruppi
-│   │   │   ├── content/            # CRUD testi, audio, foto, sticker
-│   │   │   ├── categories.astro    # Gestione categorie (CRUD completo)
-│   │   │   ├── groups.astro        # Gestione gruppi (pausa/ban)
-│   │   │   ├── logs.astro          # Log comandi searchable e filtrabile
-│   │   │   ├── settings.astro      # Configurazione bot
-│   │   │   └── scheduler.astro     # Messaggi programmati (once/daily/weekly)
-│   │   ├── pages/api/              # REST API complete
-│   │   │   ├── auth/               # Login + logout
-│   │   │   ├── content/            # CRUD testi, media upload (50MB max), sticker, bulk import (500 max)
-│   │   │   ├── categories/         # CRUD categorie
-│   │   │   ├── groups/             # Gestione gruppi
-│   │   │   ├── scheduler/          # CRUD messaggi programmati
-│   │   │   ├── config/             # Configurazione globale
-│   │   │   └── search/             # Ricerca globale testi/comandi
-│   │   └── lib/
-│   │       ├── auth.ts             # Constant-time password comparison (HMAC), session CRUD, token 32 byte
-│   │       └── db.ts               # Query D1 per backoffice
-│   ├── src/test/               # Test vitest del middleware (astro:middleware stubbato)
-│   ├── public/
-│   │   ├── _headers                # Security headers (CSP, HSTS, X-Frame-Options, etc.)
-│   │   ├── .well-known/security.txt
-│   │   ├── robots.txt
-│   │   └── sitemap.xml
-│   └── wrangler.jsonc
-│
-├── migrations/             # Schema D1 (16 file, ~4000 righe di contenuti)
-│   ├── 0001_initial_schema.sql      # Schema base: 9 tabelle
-│   ├── 0002_seed_data.sql           # Categorie + contenuti iniziali
-│   ├── 0003_bulk_content.sql        # 100+ insulti, minacce
-│   ├── 0003_anti_juve.sql           # Contenuti anti-Juventus dedicati
-│   ├── 0004_extra_dirty_content.sql # Contenuti NSFW/estremi
-│   ├── 0005_new_features.sql        # Oroscopo, frasi celebri (300+ items)
-│   ├── 0006_media_uploads.sql       # Metadata media R2
-│   ├── 0007_new_features_2.sql      # Nuove risposte (350+ items)
-│   ├── 0008_new_features_3.sql      # CV, complimenti, diagnosi (300+ items)
-│   ├── 0009_extreme_features.sql    # Contenuti estremi (800+ items)
-│   ├── 0010_napoletano.sql          # Stereotipi napoletani (150+ items)
-│   ├── 0011_new_triggers.sql        # Lamenti, palestra, ego, ex, terapia (250+ items)
-│   ├── 0012_tinder_profezia.sql     # Profili Tinder, profezie (300+ items)
-│   ├── 0013_bollettino_capslock.sql # Bollettini, risposte capslock (140+ items)
-│   ├── 0014_scheduled_messages.sql  # Tabella messaggi programmati
-│   └── 0015_televendita_asta_esorcismo.sql  # Televendita, aste, esorcismi (1000+ items)
-│
-├── shared/                 # Tipi TypeScript condivisi tra worker e backoffice
-│   └── types.ts
-│
-├── .github/workflows/ci.yml  # CI: typecheck + test worker, test + build backoffice
-│
-└── package.json            # Root monorepo (npm workspaces)
+Qualcuno scrive `insulta Mario`. In mezzo secondo succede questo:
+
+```mermaid
+sequenceDiagram
+    participant T as Telegram
+    participant W as sborrbot-worker
+    participant D as D1
+
+    T->>W: POST /webhook
+    W->>W: confronto del secret a tempo costante
+    W->>W: e' "zitto" o "sveglia"? (funziona anche da muto)
+    W->>D: il gruppo e' attivo e non bannato?
+    W->>D: impostazioni del pannello e comandi nell'ultimo minuto
+    Note over W,D: oltre il limite il bot ignora. Gli slash passano sempre
+    W-->>T: reazione emoji (fire and forget)
+    W->>D: frase a caso della categoria
+    W->>W: templateToV2: placeholder + escaping
+    W->>T: sendMessage (se 429 e retry_after <= 5s, un altro giro)
+    W->>D: log del comando
+    W->>T: 200 OK, sempre
 ```
 
----
+L'ordine del dispatcher (`worker/src/bot.ts`), primo che prende vince:
 
-## Setup
+1. **controllo** (`zitto` / `sveglia`)
+2. **slash** (`/start`, `/mydata`, ...)
+3. **testo** (keyword, comandi col nome, auto-trigger)
+4. **media** (audio e foto, spegnibili dal pannello)
+5. **sticker**
+6. **CAPSLOCK**, l'ultima spiaggia
 
-### Prerequisiti
+## Le decisioni tecniche, cioe la roba bella
 
-- Node.js 18+
-- Un account Cloudflare (gratis, come il tuo valore)
-- Un bot Telegram (crealo su [@BotFather](https://t.me/BotFather))
-- `wrangler` CLI installato (`npm install -g wrangler`)
-- Una chiave API OpenWeatherMap (gratis, per il meteo)
+### MarkdownV2 senza bestemmiare (in modo involontario)
 
-### 1. Clona e installa
+MarkdownV2 ha **18 caratteri sacri** (`_ * [ ] ( ) ~ \` > # + - = | { } . !`) piu il backslash. Ne scappa uno e Telegram risponde 400: messaggio perso. Due strumenti in `worker/src/utils/markdown.ts`:
 
-```bash
-git clone https://github.com/amargiovanni/SborrBot.git
-cd SborrBot
-npm install
-cd worker && npm install && cd ..
-cd backoffice && npm install && cd ..
+- `mdv2` e' un tagged template: il testo scritto nel codice resta formattato, **ogni valore interpolato** viene escapato.
+- `templateToV2` lavora sulle frasi del database, scritte da umani. Restano vivi solo `*grassetto*`, `_corsivo_` e `` `codice` `` in coppia e non incollati a una parola, quindi `c*zzo` e `snake_case` escono cosi come sono. Tutto il resto e' testo.
+
+```ts
+templateToV2('*{name}* e un c*zzone. Fine!', { name: 'mario.rossi' })
+// -> *mario\.rossi* e un c\*zzone\. Fine\!
 ```
 
-### 2. Crea le risorse Cloudflare
+### Broadcast a 50 e passa gruppi col piano Free
 
-```bash
-wrangler login
+Un Worker Free puo fare **50 subrequest per invocazione**. Sparare a tutti i gruppi in un colpo significa perderne per strada. Quindi il cron non invia: **accoda**, poi smaltisce.
 
-# Crea il database D1
-wrangler d1 create sborrbot-db
-# -> Copia il database_id e mettilo in worker/wrangler.jsonc E backoffice/wrangler.jsonc
-
-# Crea il bucket R2
-wrangler r2 bucket create sborrbot-media
+```mermaid
+flowchart LR
+    A[cron: ogni minuto] --> B{messaggio<br/>in scadenza?}
+    B -- si --> C[claim atomico<br/>UPDATE ... WHERE non inviato oggi]
+    C -- "1 riga toccata" --> D[INSERT ... SELECT<br/>in broadcast_queue]
+    B -- no --> E
+    D --> E[DELETE ... RETURNING<br/>le 25 consegne piu vecchie]
+    E --> F[sendMessage x 25<br/>Promise.allSettled]
 ```
 
-### 3. Aggiorna i wrangler.jsonc
+- Il **claim atomico** impedisce a due cron sovrapposti di mandare due volte il buongiornissimo.
+- `DELETE ... RETURNING` prende e toglie in un colpo solo: nessuna riga viene presa due volte.
+- 25 al minuto: 54 gruppi si svuotano in 3 giri.
+- Compromesso dichiarato: la consegna e' **al piu una volta**. Se l'invio fallisce finisce nei log e non si riprova, meglio un insulto in meno che due uguali.
 
-Prendi il `database_id` dall'output del comando precedente e sostituiscilo in:
-- `worker/wrangler.jsonc`
-- `backoffice/wrangler.jsonc`
+### Media: si carica una volta sola
 
-### 4. Esegui le migrazioni
+Al primo invio il file parte da R2 e Telegram restituisce un `telegram_file_id`, che finisce in D1. Dalla seconda volta si manda solo l'ID: niente letture da R2, niente upload, istantaneo. Tipo lo sborratore precoce, ma in senso buono.
 
-```bash
-# Locale (per sviluppo)
-npm run db:migrate:local
+### Il generatore in homepage non chiama nessuno
 
-# Remoto (per produzione)
-npm run db:migrate:remote
+"Fatti insultare gratis" gira tutto nel browser: frasi nella pagina, nessuna API, il nome che scrivi non lascia il telefono.
+
+### Mobile first davvero
+
+Sotto i 768px le tabelle diventano schede, le categorie chip scorrevoli, le finestre fogli che salgono dal basso, e c'e' una tab bar a portata di pollice. Campi a 16px, cosi iOS non zooma a caso.
+
+## Messaggi e orari
+
+Il cron confronta gli orari in **UTC**. Dal pannello inserisci l'ora UTC (in Italia: un'ora indietro d'inverno, due d'estate).
+
+## Modello dati
+
+```mermaid
+erDiagram
+    categories ||--o{ text_responses : contiene
+    categories ||--o{ media : contiene
+    groups ||--o{ group_settings : configura
+    scheduled_messages ||..o{ broadcast_queue : genera
+    categories { text slug text type int is_active }
+    text_responses { text content int is_active }
+    media { text r2_key text telegram_file_id }
+    groups { text telegram_chat_id int is_active int is_banned }
+    command_logs { text telegram_user_id text command text created_at }
+    bot_config { text key text value }
+    sessions { text token "solo hash SHA-256" text expires_at }
+    scheduled_messages { text schedule_type text scheduled_at }
+    broadcast_queue { text chat_id text message_text }
 ```
 
-Wrangler tiene traccia di cosa e gia stato applicato nella tabella `d1_migrations`, quindi puoi rilanciarlo quante volte vuoi senza sfasciare niente. I dettagli sporchi (e la procedura di riconciliazione se hai fatto casino applicando roba a mano) stanno in `migrations/README.md`.
+10 tabelle, piu `d1_migrations` di Wrangler. Le 2000+ frasi arrivano con le migrazioni. I file media **non sono nel repo**: si caricano dal pannello.
 
-> **Nota sui media:** Le migrazioni creano schema, 2000+ testi di esempio e tutte le categorie. I record media puntano a file R2 che **non sono inclusi nel repo** (vanno caricati tramite il backoffice). I comandi testuali funzionano subito dopo le migrazioni — hai gia abbastanza materiale per far piangere chiunque.
+Chiavi di `bot_config` che il bot legge davvero:
 
-### 5. Configura i secrets
+| Chiave | Effetto |
+|--------|---------|
+| `rate_limit_per_minute` | Comandi al minuto per utente. `0` = nessun limite. Gli slash sono sempre esenti |
+| `nsfw_default` | `false` spegne le foto in tutti i gruppi |
+| `audio_default` | `false` spegne gli audio in tutti i gruppi |
 
-```bash
-# Worker
-cd worker
-wrangler secret put BOT_TOKEN              # Token da BotFather
-wrangler secret put BOT_SECRET             # Stringa casuale per validare webhook
-wrangler secret put OPENWEATHERMAP_API_KEY # API key da openweathermap.org (per il meteo)
-cd ..
-
-# Backoffice (secret del Worker `sborrbot`)
-cd backoffice
-wrangler secret put ADMIN_USERNAME
-wrangler secret put ADMIN_PASSWORD
-wrangler secret put TURNSTILE_SITE_KEY
-wrangler secret put TURNSTILE_SECRET_KEY
-```
-
-### 6. Deploy
-
-```bash
-# Deploy il worker
-cd worker
-npx wrangler deploy
-# -> URL: https://sborrbot-worker.tuousername.workers.dev
-
-# Backoffice e landing (build + wrangler deploy, dalla root)
-npm run deploy:backoffice
-```
-
-### 7. Registra il webhook
-
-```bash
-curl -H "Authorization: Bearer TUO_BOT_SECRET" \
-  https://sborrbot-worker.tuousername.workers.dev/register
-```
-
-Se vedi `{"ok":true}` sei a posto. Il bot e vivo e pronto a sborrare.
-
----
-
-## Backoffice
-
-Il pannello admin e una figata. Dark theme, sidebar, tutto responsive. Piu bello del sito della tua azienda, garantito.
-
-### Come accedere
-
-1. Vai su `https://sborrbot.soapboxmargio.workers.dev/login`
-2. Inserisci le credenziali configurate nei secret del Worker
-3. Supera il CAPTCHA Turnstile (si, pure per entrare nel pannello delle bestemmie serve il CAPTCHA)
-4. Goditi il pannello
-
-### Cosa puoi fare
+## Il pannello
 
 | Sezione | Che ci fai |
 |---------|------------|
-| **Dashboard** | Statistiche complete: comandi eseguiti, gruppi attivi, comandi piu usati, trend 7/30 giorni, attivita oraria, top gruppi e top utenti. Grafici e numeri per sentirti un CEO della merda |
-| **Testi** | Aggiungi/elimina frasi per ogni categoria. Usa `{name}` come placeholder per la vittima, `{name1}`/`{name2}` per comandi con due target. Supporta bulk import fino a 500 frasi alla volta |
-| **Audio** | Carica file audio (mp3, ogg, wav, mp4) per ogni personaggio. Max 50MB per file. Il bot li scarica da R2 e li manda su Telegram |
-| **Foto** | Carica foto (jpeg, png, gif, webp) per le categorie NSFW. Max 50MB |
-| **Sticker** | Aggiungi sticker tramite `file_id` di Telegram |
-| **Categorie** | CRUD completo delle categorie. Crea nuove categorie, rinomina, attiva/disattiva. Lo slug viene sanitizzato automaticamente |
-| **Gruppi** | Vedi tutti i gruppi dove il bot e presente. Mettili in pausa o bannali. Statistiche per gruppo |
-| **Log** | Cerca e filtra ogni singolo comando eseguito dal bot. Chi ha scritto cosa, dove e quando. Il Grande Fratello delle bestemmie |
-| **Settings** | Configurazione globale del bot (key-value) |
-| **Scheduler** | Programma messaggi broadcast: una tantum, giornalieri o settimanali. Scegli il gruppo target o manda a tutti |
+| **Dashboard** | Comandi, gruppi attivi, trend, classifiche. Numeri per sentirti un CEO della merda |
+| **Testi** | Frasi per categoria, placeholder `{name}`, `{name1}`, `{name2}`, import massivo fino a 500 |
+| **Audio / Foto** | Upload su R2, max 50MB per file |
+| **Sticker** | Si aggiungono col `file_id` di Telegram |
+| **Categorie** | Crea, rinomina, spegni |
+| **Gruppi** | Pausa e ban |
+| **Log** | Chi ha chiesto cosa, dove e quando |
+| **Scheduler** | Broadcast una tantum, giornalieri, settimanali |
+| **Impostazioni** | Le chiavi qui sopra |
 
-### API REST del Backoffice
+Ricerca globale con `⌘K` da desktop o la lente da telefono.
 
-Il backoffice espone API REST complete per ogni operazione:
+<details>
+<summary><b>API del pannello</b> (tutte dietro sessione, tranne il login)</summary>
 
 | Endpoint | Che fa |
 |----------|--------|
-| `POST /api/auth/login` | Login con verifica Turnstile |
-| `POST /api/auth/logout` | Logout (distrugge sessione) |
-| `POST /api/content/texts` | Aggiungi frase |
-| `DELETE /api/content/texts?id=X` | Elimina frase |
-| `POST /api/content/upload` | Upload media su R2 (50MB max) |
-| `DELETE /api/content/media?id=X` | Elimina media (R2 + D1) |
-| `POST /api/content/stickers` | Aggiungi sticker |
-| `POST /api/content/bulk-import` | Import massivo (max 500 frasi) |
-| `POST /api/categories` | Crea categoria |
-| `PUT /api/categories` | Modifica categoria |
-| `DELETE /api/categories?id=X` | Elimina categoria (solo se vuota) |
-| `PUT /api/groups` | Modifica stato gruppo |
-| `GET/POST/PUT/DELETE /api/scheduler` | CRUD messaggi programmati |
-| `PUT /api/config` | Modifica configurazione globale |
-| `GET /api/search?q=...` | Ricerca globale (min 2 caratteri) |
+| `POST /api/auth/login` · `POST /api/auth/logout` | Entra ed esci |
+| `POST` `DELETE /api/content/texts` | Frasi |
+| `POST /api/content/bulk-import` | Fino a 500 frasi |
+| `POST /api/content/upload` | Media su R2 |
+| `GET /api/content/serve-media` · `DELETE /api/content/media` | Anteprima e cancellazione media |
+| `POST /api/content/stickers` | Sticker |
+| `POST` `PUT` `DELETE /api/categories` | Categorie |
+| `PUT /api/groups` | Stato dei gruppi |
+| `GET` `POST` `PUT` `DELETE /api/scheduler` | Messaggi programmati |
+| `PUT /api/config` | Impostazioni |
+| `GET /api/search?q=` | Ricerca (min 2 caratteri) |
 
----
-
-## Database
-
-9 tabelle in D1 (SQLite at the edge). Il database delle bestemmie piu distribuito al mondo:
-
-| Tabella | Che ci sta dentro |
-|---------|-------------------|
-| `categories` | 40+ categorie di contenuti. Tipo: text, audio, photo, sticker. Attivabili/disattivabili |
-| `text_responses` | 2000+ frasi per le categorie testuali. Placeholder: `{name}`, `{name1}`, `{name2}`. Selezione random con `ORDER BY RANDOM() LIMIT 1` |
-| `media` | Metadata dei file su R2 (audio, foto, sticker) + cache `telegram_file_id` per invio istantaneo |
-| `groups` | Gruppi Telegram tracciati con stato: attivo / in pausa / bannato |
-| `group_settings` | Impostazioni per gruppo (key-value) |
-| `command_logs` | Log di ogni comando: chi, dove, quando, che ha chiesto, tipo risposta. Purge automatico 90 giorni |
-| `bot_config` | Configurazione globale key-value |
-| `sessions` | Sessioni login backoffice. Token 32 byte, scadenza 24h, cleanup automatico |
-| `scheduled_messages` | Messaggi programmati: tipo (once/daily/weekly), orario, gruppo target, stato |
-
----
-
-## Storage R2
-
-```
-sborrbot-media/
-├── audio/
-│   ├── germano-mosconi/     # PORCO DIO collection
-│   ├── christian-de-sica/   # Vacanze di Natale collection
-│   ├── homer-simpson/       # D'oh collection
-│   ├── soliti-idioti/       # ESAGERATO collection
-│   ├── richard-benson/      # ROMPETE TUTTO collection
-│   ├── effetti-sonori/      # Per ogni occasione
-│   └── audio-vari/          # Il resto
-├── photos/
-│   ├── fica/                # Autoesplicativo
-│   ├── culo/                # Idem
-│   ├── tette/               # Pure questo
-│   └── degrado/             # Il fondo del barile
-└── stickers/
-    ├── apple/               # Steve Jobs giudicante
-    ├── minion/              # Banana
-    └── disapprovazione/     # No.
-```
-
-I file vengono caricati dal backoffice e serviti dal worker. La prima volta che il bot invia un file su Telegram, salva il `telegram_file_id` in D1 per non dover ri-uploadare ogni volta. Dalla seconda volta in poi e istantaneo. Tipo lo sborratore precoce, ma in senso buono.
-
-MIME supportati:
-- **Audio**: `audio/mpeg`, `audio/ogg`, `audio/wav`, `audio/mp4`
-- **Immagini**: `image/jpeg`, `image/png`, `image/gif`, `image/webp`
-- **Dimensione max**: 50MB per file
-
----
-
-## Privacy e GDPR
-
-SborrBot prende la privacy sul serio (no, davvero). E il bot delle bestemmie piu GDPR-compliant del pianeta.
-
-### Dati raccolti
-
-Il bot raccoglie il minimo indispensabile per funzionare:
-- **Telegram user ID** (numerico, non il tuo nome vero)
-- **Username** (quello pubblico su Telegram, che hai scelto tu)
-- **Comando inviato** e timestamp (per i log)
-- **ID del gruppo** in cui e stato usato
-
-### Diritti dell'utente
-
-| Comando | GDPR | Cosa fa |
-|---------|------|---------|
-| `/privacy` | Art. 13 | Mostra informativa completa sulla raccolta dati. Legalese tradotto in italiano comprensibile |
-| `/mydata` | Art. 15 | Mostra i dati raccolti: totale comandi, prima e ultima interazione. Scopri quante bestemmie hai chiesto |
-| `/deleteme` | Art. 17 | Cancella TUTTI i tuoi dati dal database. Diritto all'oblio. Come se non fossi mai stato qui |
-
-### Retention automatica
-
-Un cron trigger gira ogni giorno alle 03:00 UTC e cancella automaticamente tutti i log piu vecchi di **90 giorni** (Art. 5.1.e — limitazione della conservazione). Il bot dimentica le tue cazzate dopo 3 mesi. Piu di quanto faccia tua madre.
-
----
+</details>
 
 ## Sicurezza
 
 Per essere un bot che manda bestemmie, la sicurezza e presa maledettamente sul serio.
 
-### Misure implementate
+| Cosa | Come |
+|------|------|
+| **Login che fallisce chiuso** | Manca un secret? `503`. Mai "allora entra pure" |
+| **Forza bruta** | 5 tentativi al minuto per IP + Turnstile |
+| **Password** | Confronto a tempo costante |
+| **Sessioni** | Token da 32 byte, in D1 solo l'hash, cookie `HttpOnly` `Secure` `SameSite=Strict`, 24h |
+| **Webhook** | Secret di Telegram confrontato su digest SHA-256, a tempo costante. Secret mancante = `403` |
+| **CSP** | `script-src 'self'` + Turnstile, niente `unsafe-inline` per gli script, `frame-ancestors 'none'` |
+| **Altri header** | HSTS, `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` |
+| **SQL** | Input sempre passato con `.bind()` |
+| **Preview URL** | Spente: userebbero database e secret di produzione |
+| **Dipendenze** | `npm audit` in CI, Dependabot settimanale |
 
-| Misura | Dettaglio |
-|--------|-----------|
-| **Auth backoffice** | Session cookie + D1. Password comparison constant-time con HMAC (no timing attacks). Token sessione 32 byte da `crypto.getRandomValues()` |
-| **CAPTCHA** | Cloudflare Turnstile sul login. Niente bot che entrano nel pannello del bot |
-| **Webhook validation** | Secret token su ogni richiesta da Telegram. Se non hai il token, vaffanculo |
-| **SQL injection** | Zero. Tutte le query D1 usano `.bind()` con parametri. Mai una stringa concatenata |
-| **Security headers** | CSP, HSTS, X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy strict, Permissions-Policy restrittiva |
-| **security.txt** | `/.well-known/security.txt` con contatto per vulnerability disclosure. Responsible disclosure, come i grandi |
-| **Secrets** | Tutti esternalizzati via `wrangler secret put` o Cloudflare Dashboard. Niente in codice o wrangler.jsonc. Mai. |
-| **Path normalization** | Middleware normalizza double-slash e path traversal per prevenire auth bypass |
-| **R2 key verification** | La key R2 viene verificata da D1, non dal client. Non puoi inventarti path a cazzo |
-| **Session expiry** | 24h con cleanup automatico. Le sessioni morte vengono eliminate |
-| **Upload validation** | MIME type e dimensione verificati server-side. Max 50MB |
+Trovato un buco? [`security.txt`](backoffice/public/.well-known/security.txt), e per favore niente issue pubbliche.
 
----
+## Privacy e GDPR
 
-## Sviluppo Locale
+Il bot delle bestemmie piu GDPR-consapevole del pianeta.
 
-```bash
-# Worker
-cd worker
-npx wrangler dev
-# Il bot gira su http://localhost:8787
-# Per testare con Telegram serve un tunnel (cloudflared, ngrok, ecc.)
+**Raccoglie**: ID utente Telegram, username pubblico, comando, orario, ID del gruppo.
 
-# Backoffice
-cd backoffice
-npm run dev
-# Gira su http://localhost:4321
+| Comando | GDPR | Cosa fa |
+|---------|------|---------|
+| `/privacy` | Art. 13 | Informativa |
+| `/mydata` | Art. 15 | Quanti comandi hai lanciato, primo e ultimo |
+| `/deleteme` | Art. 17 | Cancella i tuoi log. Come se non fossi mai stato qui |
+
+I log piu vecchi di **90 giorni** vengono purgati ogni notte alle 03:00 UTC (Art. 5.1.e).
+
+## Mappa del repo
+
+```
+SborrBot/
+├── worker/                  # il cervello
+│   ├── src/
+│   │   ├── index.ts         # webhook, cron, coda broadcast
+│   │   ├── bot.ts           # dispatcher e reazioni
+│   │   ├── patterns.ts      # regex dei trigger
+│   │   ├── commands/        # slash, text, media, sticker, control
+│   │   ├── middleware/      # gruppo attivo, log
+│   │   ├── services/        # db, telegram, storage, weather
+│   │   └── utils/markdown.ts
+│   ├── test/
+│   └── wrangler.jsonc
+├── backoffice/              # sito pubblico + pannello
+│   ├── src/
+│   │   ├── pages/           # landing, login, dashboard, content/, api/
+│   │   ├── components/TryMe.astro
+│   │   ├── layouts/Layout.astro
+│   │   ├── middleware.ts    # auth guard e security header
+│   │   └── lib/             # auth, query
+│   └── wrangler.jsonc
+├── migrations/              # schema e contenuti, vedi migrations/README.md
+├── shared/types.ts
+└── .github/                 # CI e Dependabot
 ```
 
-### Dev con tunnel (per testare il webhook)
+## Setup
+
+**Ti serve**: Node.js 22 aggiornato, un account Cloudflare (gratis, come il tuo valore), un bot da [@BotFather](https://t.me/BotFather), una chiave OpenWeatherMap.
 
 ```bash
-# In un terminale
-cd worker && npx wrangler dev
+git clone https://github.com/amargiovanni/SborrBot.git && cd SborrBot
+npm ci                                   # e' un monorepo, basta questo
+npx wrangler login
+npx wrangler d1 create sborrbot-db       # metti il database_id nei due wrangler.jsonc
+npx wrangler r2 bucket create sborrbot-media
+npm run db:migrate:local
+```
 
-# In un altro terminale
+### Sviluppo locale
+
+```bash
+npm run dev:worker        # bot su http://localhost:8787
+npm run dev:backoffice    # sito su http://localhost:4321
+```
+
+I secret in locale stanno in un file `.dev.vars` (ignorato da git) dentro `worker/` e `backoffice/`. Per Turnstile usa le [chiavi di test](https://developers.cloudflare.com/turnstile/troubleshooting/testing/). Per ricevere messaggi veri serve un tunnel:
+
+```bash
 cloudflared tunnel --url http://localhost:8787
-
-# Prendi l'URL del tunnel e registra il webhook
-curl -H "Authorization: Bearer TUO_BOT_SECRET" "https://TUNNEL-URL/register"
+curl -H "Authorization: Bearer TUO_BOT_SECRET" https://URL-DEL-TUNNEL/register
 ```
 
----
+`/register` sposta il webhook: se usi il bot di produzione, poi registralo di nuovo.
 
-## Testing e CI (si, davvero, nel bot delle bestemmie)
+## Deploy
 
-Ti aspettavi spaghetti code scritto alle 3 di notte? Ciccati **52 test automatici**. Ogni bestemmia che esce da questo bot e stata validata da una pipeline CI. Il futuro e adesso, coglione.
+```bash
+# 1. secret del bot
+cd worker
+npx wrangler secret put BOT_TOKEN
+npx wrangler secret put BOT_SECRET             # stringa casuale lunga
+npx wrangler secret put OPENWEATHERMAP_API_KEY
+
+# 2. secret del pannello
+cd ../backoffice
+npx wrangler secret put ADMIN_USERNAME
+npx wrangler secret put ADMIN_PASSWORD
+npx wrangler secret put TURNSTILE_SITE_KEY     # aggiungi l'hostname al widget
+npx wrangler secret put TURNSTILE_SECRET_KEY
+
+# 3. via
+cd ..
+npm run db:migrate:remote     # PRIMA del bot: il codice nuovo vuole lo schema nuovo
+npm run deploy:worker
+npm run deploy:backoffice
+
+# 4. solo la prima volta
+curl -H "Authorization: Bearer TUO_BOT_SECRET" \
+  https://sborrbot-worker.TUOSUBDOMAIN.workers.dev/register
+```
+
+Il deploy e' **manuale**: fare merge non pubblica niente.
+
+## Runbook: quando va tutto a puttane
+
+| Sintomo | Guarda qui |
+|---------|------------|
+| Il bot non risponde | `npx wrangler tail sborrbot-worker`; webhook registrato? gruppo in pausa o bannato? |
+| Risponde solo agli slash | L'utente ha superato `rate_limit_per_minute` |
+| `403` sul webhook | `BOT_SECRET` diverso da quello registrato: rifai `/register` |
+| Login "non configurato" | Manca un secret del Worker `sborrbot` |
+| "Troppi tentativi" | Aspetta un minuto, animale |
+| Broadcast non parte | L'orario e' in UTC. Poi controlla `broadcast_queue` |
+| `npm install` muore con `edgesOut` | Bug di npm 10: `npx -y npm@11 install` |
+| Il bot nuovo ha fatto casino | `npx wrangler rollback` dentro `worker/` |
+
+## Testing e CI
+
+Ti aspettavi spaghetti code scritto alle 3 di notte? Ciccati **52 test**.
 
 | Suite | Quanti | Come |
 |-------|--------|------|
-| **Worker** | 43 test | Vitest + `@cloudflare/vitest-plugin`: girano DENTRO workerd, con un D1 vero su cui vengono applicate tutte le migrazioni. Niente mock del database, il database |
-| **Backoffice** | 9 test | Vitest puro con `astro:middleware` stubbato. Verificano security headers su OGNI risposta (redirect compresi) e il login |
-
-Cosa coprono, tra le altre cose:
-
-- **Escaping MarkdownV2**: tutti i 18 caratteri che Telegram considera sacri (`_ * [ ] ( ) ~ \` > # + - = | { } . !`). Un punto fuori posto e Telegram ti sbatte fuori con un 400 — qui non succede, garantito da test
-- **Retry sui 429**: se Telegram dice "aspetta", il bot aspetta (`retry_after` fino a 5s) e riprova UNA volta. Se dice di aspettare troppo, il bot lo manda a cagare e logga. Educato ma non zerbino
-- **Cron e broadcast**: claim atomico dei messaggi programmati, cosi due isolate concorrenti non ti raddoppiano il buongiornissimo
-- **Security headers sui redirect**: pure quando ti rimbalza al login, la CSP viaggia con te
-
-La CI (GitHub Actions) gira su ogni PR: typecheck di worker e test, 52 test, npm audit, build del backoffice. `main` e protetto: se i check non passano, non mergi un cazzo. Letteralmente.
+| **Bot** | 43 | Dentro `workerd`, D1 vero con tutte le migrazioni applicate. Telegram finto, database no |
+| **Pannello** | 9 | Security header su ogni risposta (redirect compresi) e login che fallisce come deve |
 
 ```bash
-npm test                    # test del worker
-npm run test -w backoffice  # test del backoffice
+npm test                                   # tutte e due le suite
+npm run build --workspace=backoffice
+npm audit
 ```
 
----
-
-## Performance e Caching
-
-| Aspetto | Come funziona |
-|---------|---------------|
-| **Cloudflare Workers** | Il bot gira all'edge, latenza bassissima ovunque nel mondo. Piu veloce della tua connessione |
-| **D1** | SQLite distribuito. Query veloci per contenuti random (`ORDER BY RANDOM() LIMIT 1`). Niente cold start |
-| **telegram_file_id** | Dopo il primo invio di un media, il bot salva l'ID Telegram. Le volte successive usa l'ID invece di ri-scaricare da R2. Risparmio di banda e tempo |
-| **R2** | Storage S3-compatible a basso costo. Zero egress fees. Puoi caricare tonnellate di audio porno senza pagare un cazzo di traffico |
-| **Cron ottimizzato** | Due cron separati: ogni minuto per i broadcast, giornaliero per la pulizia log. Niente spreco |
-| **Rate limit handling** | Telegram risponde 429? Il bot legge `retry_after`, aspetta (max 5s) e riprova una volta. I messaggi non si perdono per un attimo di traffico |
-| **MarkdownV2** | Tutti i messaggi formattati usano il parse mode moderno di Telegram con escaping totale. Zero HTTP 400 perche qualcuno si chiama `mario.rossi!` |
-
----
+Su ogni PR la CI fa typecheck, test, build e audit. `main` e' protetto: se e' rosso non mergi un cazzo.
 
 ## Numeri che contano
 
 | Cosa | Quanto |
 |------|--------|
-| Comandi totali | 50+ |
-| Categorie contenuti | 40+ |
-| Frasi pre-caricate | 2000+ |
-| Tabelle database | 9 |
-| File di migrazione | 16 |
-| Righe di migrazioni | ~4000 |
-| Categorie audio | 7 |
-| Categorie foto | 4 |
-| Categorie sticker | 3 |
-| Template meteo | 64 (8 categorie x 8 template) |
-| Segni zodiacali | 12 (tutti insultati equamente) |
-| Squadre insultate | 4 (Juve, Roma, Lazio, Milan) |
-| API endpoints backoffice | 15+ |
-| Reazioni emoji automatiche | 7 tipi |
-| Test automatici | 52 (43 worker + 9 backoffice) |
-| Caratteri escapati per MarkdownV2 | 18 (piu il backslash, che va escapato per primo o si incula tutto) |
-| Check CI richiesti per mergiare | 2 (worker + backoffice, main e blindato) |
-
----
+| Comandi | 50+ |
+| Frasi precaricate | 2000+ |
+| Worker | 2 |
+| Tabelle | 10 |
+| Migrazioni | 17 file |
+| Test | 52 |
+| Consegne broadcast al minuto | 25 |
+| Giorni di memoria dei log | 90 |
+| Segni zodiacali | 12, tutti insultati equamente |
+| Costo mensile | 0 € |
 
 ## Contribuire
 
-Vuoi aggiungere features? Fork, branch, PR. Le solite cose. La CI ti controlla typecheck, test e build su ogni PR — se rompi qualcosa lo sapranno tutti, quindi scrivi un test o preparati all'umiliazione pubblica.
-
-Se vuoi aggiungere contenuti, il modo piu veloce e usare il bulk import dal backoffice (fino a 500 frasi per volta). Se vuoi aggiungere un nuovo comando, guarda `worker/src/commands/text.ts` e segui il pattern — e ricorda che i messaggi formattati passano per il tagged template `mdv2` (`worker/src/utils/markdown.ts`), che escapa da solo tutto quello che interpoli. E piu facile che scopare.
+Fork, branch, PR. La CI ti controlla: se rompi qualcosa lo sapranno tutti, quindi scrivi un test o preparati all'umiliazione pubblica. Contenuti nuovi: bulk import dal pannello. Comandi nuovi: segui il pattern in `worker/src/commands/text.ts`, e per i messaggi formattati usa `mdv2` o `templateToV2`. E piu facile che scopare.
 
 ---
 

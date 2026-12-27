@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import type { APIRoute } from 'astro';
 import { updateBotConfig } from '../../lib/db';
 
-const ALLOWED_CONFIG_KEYS = new Set(['bot_name', 'rate_limit_per_minute', 'nsfw_default', 'audio_default']);
+const ALLOWED_CONFIG_KEYS = new Set(['bot_name', 'rate_limit_per_minute', 'nsfw_default', 'audio_default', 'ai_replies']);
 
 export const PUT: APIRoute = async ({ request }) => {
   if (!env?.DB) return new Response('Server error', { status: 500 });

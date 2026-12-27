@@ -7,9 +7,10 @@ import { handleTextCommand } from './commands/text';
 import { handleMediaCommand } from './commands/media';
 import { handleStickerCommand } from './commands/sticker';
 import { handleControlCommand } from './commands/control';
-import { getRandomTextResponse, getBotSettings, countRecentCommands } from './services/db';
+import { getRandomTextResponse, getBotSettings, countRecentCommands, countAiRepliesToday } from './services/db';
 import { JUVE_PATTERN, LAMENTI_PATTERN, BESTEMMIA_PATTERN, NAPOLI_PATTERN, CALCIO_PATTERN, EX_PATTERN, TERAPIA_PATTERN, isCapslock } from './patterns';
 import { templateToV2 } from './utils/markdown';
+import { addressed, generateReply, isCommand, isSelfHarm, quotaResetLabel, AI_DAILY_PER_USER, OUT_OF_QUOTA } from './services/ai';
 
 interface TelegramUpdate {
   update_id: number;
@@ -22,6 +23,7 @@ interface TelegramMessage {
   from?: { id: number; username?: string; first_name?: string };
   chat: { id: number; type: string; title?: string };
   text?: string;
+  reply_to_message?: { text?: string; from?: { username?: string } };
 }
 
 async function triggerAutoReaction(text: string, chatId: string, messageId: number, api: TelegramApi): Promise<void> {
@@ -71,6 +73,38 @@ export async function handleUpdate(update: TelegramUpdate, env: Env): Promise<vo
   const settings = await getBotSettings(env.DB);
   if (settings.perMinute > 0 && !text.startsWith('/') && (await countRecentCommands(env.DB, userId)) >= settings.perMinute) return;
 
+  const senderName = message.from?.first_name ?? message.from?.username ?? 'Tizio';
+  const repliedTo = message.reply_to_message?.from?.username;
+  const { direct, prompt } = addressed(text, chatType, repliedTo);
+  const harm = !text.startsWith('/') && isSelfHarm(text);
+
+  // Answers a message aimed at the bot with the model; canned phrases cover a
+  // spent allowance, errors and the per-user cap.
+  const answerWithAi = async () => {
+    if (!settings.ai || !env.AI) return;
+    let reply: string | typeof OUT_OF_QUOTA | null = null;
+    if (harm || (await countAiRepliesToday(env.DB, userId)) < AI_DAILY_PER_USER) {
+      const previous = repliedTo ? message.reply_to_message?.text : undefined;
+      reply = await generateReply(env.AI, { sender: senderName, prompt, previous });
+    }
+    if (typeof reply === 'string') {
+      await api.sendMessage(chatId, reply, undefined, message.message_id);
+    } else {
+      const canned = await getRandomTextResponse(env.DB, reply === OUT_OF_QUOTA ? 'ai-finita' : 'insulti');
+      if (!canned) return;
+      const vars = { name: senderName, ora: quotaResetLabel() };
+      await api.sendMessage(chatId, templateToV2(canned, vars), 'MarkdownV2', message.message_id);
+    }
+    await logBotCommand(env.DB, chatId, userId, username, 'keyword', 'ai', null, 'text');
+  };
+
+  // Someone talking about hurting themselves gets no triggers, reactions or
+  // insults: only the careful answer, and only if they are talking to the bot.
+  if (harm) {
+    if (direct) await answerWithAi();
+    return;
+  }
+
   // Fire-and-forget emoji reaction
   triggerAutoReaction(text, chatId, message.message_id, api).catch(() => {});
 
@@ -83,34 +117,39 @@ export async function handleUpdate(update: TelegramUpdate, env: Env): Promise<vo
     return;
   }
 
+  // Talking to the bot: anything longer than a command goes to the model.
+  if (direct && !isCommand(prompt)) return answerWithAi();
+  const command = direct ? prompt : text;
+
   // Text commands
-  const senderName = message.from?.first_name ?? message.from?.username ?? 'Tizio';
-  const textResult = await handleTextCommand(text, chatId, userId, env, api, senderName);
+  const textResult = await handleTextCommand(command, chatId, userId, env, api, senderName);
   if (textResult.handled) {
     await logBotCommand(env.DB, chatId, userId, username, 'keyword', textResult.command!, textResult.target ?? null, 'text');
     return;
   }
 
   // Media commands (audio, foto)
-  const mediaResult = await handleMediaCommand(text, chatId, env, api, settings);
+  const mediaResult = await handleMediaCommand(command, chatId, env, api, settings);
   if (mediaResult.handled) {
     await logBotCommand(env.DB, chatId, userId, username, 'keyword', mediaResult.command!, null, mediaResult.responseType!);
     return;
   }
 
   // Sticker commands
-  const stickerResult = await handleStickerCommand(text, chatId, env, api);
+  const stickerResult = await handleStickerCommand(command, chatId, env, api);
   if (stickerResult.handled) {
     await logBotCommand(env.DB, chatId, userId, username, 'keyword', stickerResult.command!, null, 'sticker');
     return;
   }
 
   // CAPS LOCK auto-trigger: if message is mostly uppercase (10+ chars, 70%+ uppercase letters)
-  if (isCapslock(text)) {
+  if (!direct && isCapslock(text)) {
     const capsResponse = await getRandomTextResponse(env.DB, 'capslock');
     if (capsResponse) {
       await api.sendMessage(chatId, templateToV2(capsResponse), 'MarkdownV2');
       await logBotCommand(env.DB, chatId, userId, username, 'keyword', 'capslock', null, 'text');
     }
   }
+
+  if (direct) await answerWithAi();
 }

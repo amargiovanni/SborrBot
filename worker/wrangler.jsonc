@@ -15,6 +15,8 @@
       "migrations_dir": "../migrations"
     }
   ],
+  // Replies to messages aimed at the bot (free allowance only on Workers Free).
+  "ai": { "binding": "AI" },
   "r2_buckets": [{ "binding": "MEDIA_BUCKET", "bucket_name": "sborrbot-media" }],
   // Every minute: scheduled messages. Daily 03:00 UTC: purge old logs.
   "triggers": { "crons": ["* * * * *", "0 3 * * *"] }

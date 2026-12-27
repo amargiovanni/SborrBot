@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { reply, calls } from './fetch-mock';
 import { handleUpdate } from '../src/bot';
+import { quotaResetLabel } from '../src/services/ai';
 
 const run = vi.fn();
 const withAi = () => ({ ...env, AI: { run } });
@@ -52,10 +53,23 @@ describe('AI replies', () => {
   });
 
   it('falls back to a canned insult when the model fails', async () => {
-    run.mockRejectedValue(new Error('3036: daily allocation used up'));
+    run.mockRejectedValue(new Error('boom'));
     reply();
     await handleUpdate(update('sborrbot dimmi qualcosa di intelligente adesso'), withAi());
     expect(calls).toHaveLength(1);
+  });
+
+  it('says it is out of fuel when the daily allowance is spent', async () => {
+    run.mockRejectedValue(new Error('3036: You have used up your daily free allocation of 10,000 neurons'));
+    reply();
+    await handleUpdate(update('sborrbot dimmi qualcosa di intelligente adesso'), withAi());
+    expect(calls).toHaveLength(1);
+    expect(JSON.stringify(calls[0])).toMatch(/di notte/);
+  });
+
+  it('names the reset time in Italian time, summer included', () => {
+    expect(quotaResetLabel(new Date('2026-12-27T10:00:00Z'))).toBe("all'una di notte");
+    expect(quotaResetLabel(new Date('2027-07-01T10:00:00Z'))).toBe('alle due di notte');
   });
 
   it('can be switched off from the panel', async () => {

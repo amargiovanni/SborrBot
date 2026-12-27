@@ -10,7 +10,7 @@ import { handleControlCommand } from './commands/control';
 import { getRandomTextResponse, getBotSettings, countRecentCommands, countAiRepliesToday } from './services/db';
 import { JUVE_PATTERN, LAMENTI_PATTERN, BESTEMMIA_PATTERN, NAPOLI_PATTERN, CALCIO_PATTERN, EX_PATTERN, TERAPIA_PATTERN, isCapslock } from './patterns';
 import { templateToV2 } from './utils/markdown';
-import { addressed, generateReply, isCommand, isSelfHarm, AI_DAILY_PER_USER } from './services/ai';
+import { addressed, generateReply, isCommand, isSelfHarm, quotaResetLabel, AI_DAILY_PER_USER, OUT_OF_QUOTA } from './services/ai';
 
 interface TelegramUpdate {
   update_id: number;
@@ -78,21 +78,22 @@ export async function handleUpdate(update: TelegramUpdate, env: Env): Promise<vo
   const { direct, prompt } = addressed(text, chatType, repliedTo);
   const harm = !text.startsWith('/') && isSelfHarm(text);
 
-  // Answers a message aimed at the bot with the model; falls back to a canned
-  // insult when the daily allowance is gone.
+  // Answers a message aimed at the bot with the model; canned phrases cover a
+  // spent allowance, errors and the per-user cap.
   const answerWithAi = async () => {
     if (!settings.ai || !env.AI) return;
-    let reply: string | null = null;
+    let reply: string | typeof OUT_OF_QUOTA | null = null;
     if (harm || (await countAiRepliesToday(env.DB, userId)) < AI_DAILY_PER_USER) {
       const previous = repliedTo ? message.reply_to_message?.text : undefined;
       reply = await generateReply(env.AI, { sender: senderName, prompt, previous });
     }
-    if (reply) {
+    if (typeof reply === 'string') {
       await api.sendMessage(chatId, reply, undefined, message.message_id);
     } else {
-      const canned = await getRandomTextResponse(env.DB, 'insulti');
+      const canned = await getRandomTextResponse(env.DB, reply === OUT_OF_QUOTA ? 'ai-finita' : 'insulti');
       if (!canned) return;
-      await api.sendMessage(chatId, templateToV2(canned, { name: senderName }), 'MarkdownV2', message.message_id);
+      const vars = { name: senderName, ora: quotaResetLabel() };
+      await api.sendMessage(chatId, templateToV2(canned, vars), 'MarkdownV2', message.message_id);
     }
     await logBotCommand(env.DB, chatId, userId, username, 'keyword', 'ai', null, 'text');
   };

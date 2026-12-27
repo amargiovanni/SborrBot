@@ -26,6 +26,11 @@ export const PUT: APIRoute = async ({ request }) => {
     binds.push(body.is_banned);
   }
 
+  if ('ai_enabled' in body) {
+    updates.push('ai_enabled = ?');
+    binds.push(body.ai_enabled ? 1 : 0);
+  }
+
   if (updates.length === 0) {
     return new Response(JSON.stringify({ error: 'Nessun campo da aggiornare' }), { status: 400 });
   }

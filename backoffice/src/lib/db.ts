@@ -289,3 +289,39 @@ export async function globalSearch(db: D1Database, query: string) {
     ...(categories.results ?? []),
   ];
 }
+
+// Workers AI price of the model used by the bot, in neurons per million tokens.
+const NEURONS_IN = 9091;
+const NEURONS_OUT = 27273;
+export const AI_DAILY_NEURONS = 10_000;
+const NEURONS = `(tokens_in * ${NEURONS_IN} + tokens_out * ${NEURONS_OUT}) / 1000000.0`;
+
+export async function getAiStats(db: D1Database) {
+  const rows = <T>(sql: string) => db.prepare(sql).all<T>().then((r) => r.results);
+  const month = "created_at > datetime('now', '-30 days')";
+  const [totals, days, groups, users, recent] = await Promise.all([
+    // The free allowance resets at 00:00 UTC, the zone created_at is stored in.
+    db.prepare(`SELECT
+        COALESCE(SUM(CASE WHEN date(created_at) = date('now') THEN ${NEURONS} END), 0) AS neuronsToday,
+        COALESCE(SUM(date(created_at) = date('now') AND outcome = 'ok'), 0) AS today,
+        COALESCE(SUM(created_at > datetime('now', '-7 days') AND outcome = 'ok'), 0) AS week,
+        COALESCE(SUM(outcome = 'ok'), 0) AS month,
+        COALESCE(SUM(outcome = 'quota'), 0) AS quota,
+        COALESCE(SUM(outcome = 'cap'), 0) AS cap,
+        COALESCE(SUM(outcome = 'error'), 0) AS error,
+        COUNT(DISTINCT telegram_user_id) AS users,
+        AVG(CASE WHEN outcome = 'ok' THEN ${NEURONS} END) AS average
+      FROM ai_usage WHERE ${month}`).first<Record<string, number>>(),
+    rows<{ date: string; replies: number; neurons: number }>(`SELECT date(created_at) AS date, SUM(outcome = 'ok') AS replies, SUM(${NEURONS}) AS neurons
+      FROM ai_usage WHERE ${month} GROUP BY date ORDER BY date`),
+    rows<{ name: string; count: number; neurons: number; enabled: number | null }>(`SELECT COALESCE(g.title, CASE WHEN u.telegram_chat_id LIKE '-%' THEN 'Gruppo ' || u.telegram_chat_id ELSE 'Chat privata ' || u.telegram_chat_id END) AS name,
+        COUNT(*) AS count, SUM(${NEURONS}) AS neurons, g.ai_enabled AS enabled
+      FROM ai_usage u LEFT JOIN groups g ON g.telegram_chat_id = u.telegram_chat_id
+      WHERE u.${month} GROUP BY u.telegram_chat_id ORDER BY count DESC LIMIT 15`),
+    rows<{ name: string; count: number; neurons: number }>(`SELECT COALESCE('@' || MAX(username), 'User ' || telegram_user_id) AS name, COUNT(*) AS count, SUM(${NEURONS}) AS neurons
+      FROM ai_usage WHERE ${month} GROUP BY telegram_user_id ORDER BY count DESC LIMIT 15`),
+    rows<{ created_at: string; username: string | null; title: string | null; outcome: string; neurons: number }>(`SELECT u.created_at, u.username, g.title, u.outcome, ${NEURONS} AS neurons
+      FROM ai_usage u LEFT JOIN groups g ON g.telegram_chat_id = u.telegram_chat_id ORDER BY u.id DESC LIMIT 20`),
+  ]);
+  return { totals: totals!, days, groups, users, recent };
+}

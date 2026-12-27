@@ -49,7 +49,8 @@ export function quotaResetLabel(now = new Date()): string {
 /** Returns null when the model cannot answer (error, empty). */
 export async function generateReply(
   ai: AiBinding,
-  { sender, prompt, previous }: { sender: string; prompt: string; previous?: string }
+  { sender, prompt, previous }: { sender: string; prompt: string; previous?: string },
+  onUsage?: (tokensIn: number, tokensOut: number) => void
 ): Promise<string | typeof OUT_OF_QUOTA | null> {
   const careful = isSelfHarm(prompt);
   const messages = [
@@ -62,7 +63,8 @@ export async function generateReply(
     const result = (await Promise.race([
       ai.run(AI_MODEL, { messages, max_tokens: 220, temperature: 0.9, chat_template_kwargs: { enable_thinking: false } }),
       new Promise((_, reject) => setTimeout(() => reject(new Error('AI timeout')), TIMEOUT_MS)),
-    ])) as { response?: string; choices?: { message?: { content?: string } }[] };
+    ])) as { response?: string; choices?: { message?: { content?: string } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number } };
+    onUsage?.(result.usage?.prompt_tokens ?? 0, result.usage?.completion_tokens ?? 0);
     text = (result.response ?? result.choices?.[0]?.message?.content)?.trim().slice(0, 1000) || null;
   } catch (e) {
     console.error('AI reply failed:', e instanceof Error ? e.message : e);

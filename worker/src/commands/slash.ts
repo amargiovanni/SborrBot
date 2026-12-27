@@ -1,6 +1,6 @@
 import { Env } from '../types';
 import { TelegramApi } from '../services/telegram';
-import { getCategoryList, getUserStats, deleteUserData } from '../services/db';
+import { getCategoryList, getUserStats, deleteUserData, isGroupAiEnabled, setGroupAi } from '../services/db';
 import { escapeMarkdownV2Code, mdv2, mdv2raw } from '../utils/markdown';
 
 interface CommandResult {
@@ -21,7 +21,8 @@ export async function handleSlashCommand(
   chatId: string,
   userId: string,
   env: Env,
-  api: TelegramApi
+  api: TelegramApi,
+  chatType = 'private'
 ): Promise<CommandResult> {
   const cmd = text.split(/\s+/)[0].toLowerCase().replace(/@\w+$/, ''); // strip @botname
 
@@ -90,6 +91,7 @@ export async function handleSlashCommand(
         '• `non ci sono` — Disapprovazione\n\n' +
         '⚙️ *Controllo:*\n' +
         '• `@SborrrrBot\\_bot qualsiasi cosa` — Ti risponde l\'AI, male\n' +
+        '• `/ai on` e `/ai off` — Accende o spegne l\'AI in questo gruppo\\n' +
         '• `zitto sborrbot` — Metti in pausa\n' +
         '• `sveglia sborrbot` — Riattiva\n\n' +
         '📂 /testo /foto /audio /sticker — Liste per categoria\n' +
@@ -156,6 +158,24 @@ export async function handleSlashCommand(
         'MarkdownV2'
       );
       return { handled: true, command: '/sticker' };
+    }
+
+    case '/ai': {
+      if (chatType === 'private') {
+        await api.sendMessage(chatId, 'In privato il cervello è sempre acceso, porcoddio. /ai on e /ai off si usano nei gruppi.');
+        return { handled: true, command: '/ai' };
+      }
+      const arg = text.split(/\s+/)[1]?.toLowerCase();
+      if (arg === 'on' || arg === 'off') {
+        await setGroupAi(env.DB, chatId, arg === 'on');
+        await api.sendMessage(chatId, arg === 'on'
+          ? '🧠 Cervello acceso. Taggatemi, teste di cazzo.'
+          : '🪫 Cervello spento in questo gruppo. Restano gli insulti vecchia scuola. /ai on per riaccendermi.');
+      } else {
+        const on = await isGroupAiEnabled(env.DB, chatId);
+        await api.sendMessage(chatId, `In questo gruppo il mio cervello è ${on ? 'ACCESO' : 'SPENTO'}. Usa /ai on oppure /ai off.`);
+      }
+      return { handled: true, command: '/ai' };
     }
 
     case '/privacy':

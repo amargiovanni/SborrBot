@@ -2,6 +2,7 @@ import { Env } from './types';
 import { TelegramApi } from './services/telegram';
 import { handleUpdate } from './bot';
 import { processNewscasts } from './services/newscast';
+import { processImageSuggestions } from './services/images';
 import { purgeGroupMessages } from './services/group-ai';
 import { purgeOldLogs, getDueScheduledMessages, claimScheduledMessage, enqueueBroadcast, takeDeliveries } from './services/db';
 
@@ -48,6 +49,7 @@ export default {
 
     await purgeGroupMessages(env.DB);
     await processNewscasts(env);
+    await processImageSuggestions(env);
 
     // Process scheduled messages (every minute)
     const sent = await processScheduledMessages(env);

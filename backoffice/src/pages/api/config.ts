@@ -2,9 +2,10 @@ import { env } from 'cloudflare:workers';
 import type { APIRoute } from 'astro';
 import { updateBotConfig } from '../../lib/db';
 
-const ALLOWED_CONFIG_KEYS = new Set(['bot_name', 'rate_limit_per_minute', 'nsfw_default', 'audio_default', 'ai_replies', 'tg_time', 'chime_pause_hours']);
+const ALLOWED_CONFIG_KEYS = new Set(['bot_name', 'rate_limit_per_minute', 'nsfw_default', 'audio_default', 'ai_replies', 'tg_time', 'chime_pause_hours', 'images_per_day']);
 
 const FORMATS: Record<string, RegExp> = {
+  images_per_day: /^([0-9]|[1-7]\d|80)$/,
   tg_time: /^([01]\d|2[0-3]):[0-5]\d$/,
   chime_pause_hours: /^(\d|[1-9]\d|1[0-5]\d|16[0-8])(\.5)?$/,
 };

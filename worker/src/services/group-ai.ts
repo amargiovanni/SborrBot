@@ -2,7 +2,7 @@
 // short-lived messages the newscast is made from.
 
 export type AiSwitch = 'ai_enabled' | 'chatter_enabled' | 'tg_enabled';
-export type AiKind = 'reply' | 'voice' | 'chime' | 'tg';
+export type AiKind = 'reply' | 'voice' | 'chime' | 'tg' | 'image';
 export type AiOutcome = 'ok' | 'quota' | 'cap' | 'error';
 
 const TG_COOLDOWN_MINUTES = 30;

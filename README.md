@@ -674,7 +674,7 @@ Su ogni PR la CI fa typecheck, test, build e audit. `main` e' protetto: se e' ro
 | Frasi precaricate | 2500+ |
 | Worker | 2 |
 | Tabelle | 12 |
-| Migrazioni | 26 file |
+| Migrazioni | 27 file |
 | Test | 78 |
 | Consegne broadcast al minuto | 25 |
 | Giorni di memoria dei log | 90 |

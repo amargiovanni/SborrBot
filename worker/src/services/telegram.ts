@@ -54,6 +54,10 @@ export class TelegramApi {
     return this.handle(method, () => fetch(`${this.baseUrl}/${method}`, { method: 'POST', body: form }));
   }
 
+  async getChatMember(chatId: number | string, userId: number): Promise<TelegramResponse> {
+    return this.callJson('getChatMember', { chat_id: chatId, user_id: userId });
+  }
+
   async sendMessage(chatId: number | string, text: string, parseMode?: string, replyTo?: number): Promise<TelegramResponse> {
     return this.callJson('sendMessage', {
       chat_id: chatId,

@@ -8,7 +8,7 @@ const page = Number(url.searchParams.get('page')) || 1;
 
 let groups: any[] = [];
 let total = 0;
-let stats = { total: 0, active: 0, paused: 0, banned: 0 };
+let stats = { total: 0, active: 0, paused: 0, gone: 0, banned: 0 };
 
 if (env?.DB) {
   const [result, groupStats] = await Promise.all([
@@ -39,7 +39,7 @@ function formatDate(dateStr: string | null) {
     </div>
 
     <!-- Stat cards -->
-    <div class="grid grid-cols-3 gap-3">
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
       <div class="panel p-5">
         <div class="text-2xl font-bold text-gray-800 dark:text-white/90">{stats.active}</div>
         <div class="text-gray-500 dark:text-gray-400 text-theme-xs mt-1">Gruppi attivi</div>
@@ -51,6 +51,10 @@ function formatDate(dateStr: string | null) {
       <div class="panel p-5">
         <div class="text-2xl font-bold text-gray-800 dark:text-white/90">{stats.banned}</div>
         <div class="text-gray-500 dark:text-gray-400 text-theme-xs mt-1">Bannati</div>
+      </div>
+      <div class="panel p-5">
+        <div class="text-2xl font-bold text-gray-800 dark:text-white/90">{stats.gone}</div>
+        <div class="text-gray-500 dark:text-gray-400 text-theme-xs mt-1">Irraggiungibili</div>
       </div>
     </div>
 
@@ -77,6 +81,10 @@ function formatDate(dateStr: string | null) {
                 {group.is_banned ? (
                   <span class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-theme-xs font-medium bg-error-50 dark:bg-error-500/15 text-error-600 dark:text-error-500">
                     <span class="w-1.5 h-1.5 rounded-full bg-error-500"></span> Bannato
+                  </span>
+                ) : group.gone_at ? (
+                  <span class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-theme-xs font-medium bg-gray-100 dark:bg-gray-800 text-gray-500">
+                    💀 Irraggiungibile
                   </span>
                 ) : group.is_active ? (
                   <span class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-theme-xs font-medium bg-success-50 dark:bg-success-500/15 text-success-600 dark:text-success-500">

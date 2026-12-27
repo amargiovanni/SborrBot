@@ -96,7 +96,7 @@ export async function getDashboardStats(db: D1Database) {
   ] = await Promise.all([
     db.prepare('SELECT COUNT(*) as total FROM command_logs').first<{ total: number }>(),
     db.prepare("SELECT COUNT(*) as total FROM command_logs WHERE created_at >= datetime('now', 'start of day')").first<{ total: number }>(),
-    db.prepare('SELECT COUNT(*) as total FROM groups WHERE is_active = 1').first<{ total: number }>(),
+    db.prepare('SELECT COUNT(*) as total FROM groups WHERE is_active = 1 AND gone_at IS NULL').first<{ total: number }>(),
     db.prepare('SELECT COUNT(*) as total FROM groups').first<{ total: number }>(),
     db.prepare('SELECT COUNT(DISTINCT telegram_user_id) as total FROM command_logs').first<{ total: number }>(),
     db.prepare('SELECT (SELECT COUNT(*) FROM text_responses WHERE is_active = 1) + (SELECT COUNT(*) FROM media WHERE is_active = 1) as total').first<{ total: number }>(),
@@ -189,11 +189,12 @@ export async function getGroupStats(db: D1Database) {
   return db.prepare(
     `SELECT
        COUNT(*) as total,
-       SUM(CASE WHEN is_active = 1 AND is_banned = 0 THEN 1 ELSE 0 END) as active,
-       SUM(CASE WHEN is_active = 0 AND is_banned = 0 THEN 1 ELSE 0 END) as paused,
+       SUM(CASE WHEN is_active = 1 AND is_banned = 0 AND gone_at IS NULL THEN 1 ELSE 0 END) as active,
+       SUM(CASE WHEN is_active = 0 AND is_banned = 0 AND gone_at IS NULL THEN 1 ELSE 0 END) as paused,
+       SUM(CASE WHEN gone_at IS NOT NULL THEN 1 ELSE 0 END) as gone,
        SUM(CASE WHEN is_banned = 1 THEN 1 ELSE 0 END) as banned
      FROM groups`
-  ).first<{ total: number; active: number; paused: number; banned: number }>();
+  ).first<{ total: number; active: number; paused: number; gone: number; banned: number }>();
 }
 
 export async function getBotConfig(db: D1Database) {

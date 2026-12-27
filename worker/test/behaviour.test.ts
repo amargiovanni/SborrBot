@@ -7,7 +7,7 @@ import { processScheduledMessages, BROADCAST_PER_RUN } from '../src/index';
 
 const update = (text: string, userId = 7) => ({
   update_id: 1,
-  message: { message_id: 1, from: { id: userId, first_name: 'Ugo' }, chat: { id: 55, type: 'private' }, text },
+  message: { message_id: 1, from: { id: userId, first_name: 'Ugo' }, chat: { id: 55, type: 'group' }, text },
 });
 
 async function setConfig(key: string, value: string) {

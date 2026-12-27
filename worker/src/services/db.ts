@@ -225,12 +225,13 @@ export async function claimScheduledMessage(db: D1Database, id: number, deactiva
 
 // --- Panel settings ---
 
-export async function getBotSettings(db: D1Database): Promise<{ photos: boolean; audio: boolean; perMinute: number }> {
+export async function getBotSettings(db: D1Database): Promise<{ photos: boolean; audio: boolean; ai: boolean; perMinute: number }> {
   const { results } = await db.prepare('SELECT key, value FROM bot_config').all<{ key: string; value: string }>();
   const config = new Map(results.map((r) => [r.key, r.value]));
   return {
     photos: config.get('nsfw_default') !== 'false',
     audio: config.get('audio_default') !== 'false',
+    ai: config.get('ai_replies') !== 'false',
     perMinute: Number(config.get('rate_limit_per_minute')) || 0, // 0: no limit
   };
 }
@@ -238,6 +239,14 @@ export async function getBotSettings(db: D1Database): Promise<{ photos: boolean;
 export async function countRecentCommands(db: D1Database, userId: string): Promise<number> {
   const row = await db
     .prepare("SELECT COUNT(*) AS n FROM command_logs WHERE telegram_user_id = ? AND created_at > datetime('now', '-60 seconds')")
+    .bind(userId)
+    .first<{ n: number }>();
+  return row?.n ?? 0;
+}
+
+export async function countAiRepliesToday(db: D1Database, userId: string): Promise<number> {
+  const row = await db
+    .prepare("SELECT COUNT(*) AS n FROM command_logs WHERE telegram_user_id = ? AND command = 'ai' AND created_at > datetime('now', '-1 day')")
     .bind(userId)
     .first<{ n: number }>();
   return row?.n ?? 0;

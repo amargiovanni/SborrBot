@@ -89,6 +89,7 @@ export async function handleSlashCommand(
         '• `banana` / `minion` — Minion\n' +
         '• `non ci sono` — Disapprovazione\n\n' +
         '⚙️ *Controllo:*\n' +
+        '• `@SborrrrBot\\_bot qualsiasi cosa` — Ti risponde l\'AI, male\n' +
         '• `zitto sborrbot` — Metti in pausa\n' +
         '• `sveglia sborrbot` — Riattiva\n\n' +
         '📂 /testo /foto /audio /sticker — Liste per categoria\n' +
@@ -165,6 +166,7 @@ export async function handleSlashCommand(
         '• Username \\(se disponibile\\)\n' +
         '• Comandi inviati e tipo di risposta\n' +
         '• Data e ora di ogni interazione\n\n' +
+        '*Intelligenza artificiale:* se mi tagghi, mi rispondi o mi scrivi in privato, quel messaggio viene elaborato da Cloudflare Workers AI per generare la risposta\\. Non viene salvato né usato per addestrare modelli\\.\n\n' +
         '*Finalità:* funzionamento del bot e statistiche di utilizzo\\.\n' +
         '*Conservazione:* i log vengono eliminati automaticamente dopo 90 giorni\\.\n' +
         '*Base giuridica:* legittimo interesse \\(Art\\. 6\\.1\\.f GDPR\\)\\.\n\n' +

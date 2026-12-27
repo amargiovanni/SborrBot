@@ -32,6 +32,14 @@ const PHOTO_PATTERNS: { pattern: RegExp; slug: string }[] = [
   { pattern: /\b(?:ufficio|riunione)\b/i, slug: 'ufficio' },
   { pattern: /\bcessi\b/i, slug: 'cessi' },
   { pattern: /\b(?:ferie|vacanz[ae])\b/i, slug: 'ferie' },
+  { pattern: /\b(?:vomito|vomitare|sboccare)\b/i, slug: 'vomito' },
+  { pattern: /\b(?:piedi|piedoni)\b/i, slug: 'piedi-di-merda' },
+  { pattern: /\b(?:frigo|frigorifero|avanzi)\b/i, slug: 'frigo' },
+  { pattern: /\binferno\b/i, slug: 'inferno' },
+  { pattern: /\bsantin[oi]\b/i, slug: 'santi' },
+  { pattern: /\b(?:lapide|scheletr[oi]|funerale)\b/i, slug: 'morte-scema' },
+  { pattern: /\bdiscoteca\b/i, slug: 'mostri-disco' },
+  { pattern: /\bnonn[ae]\b/i, slug: 'nonne' },
 ];
 
 export async function handleMediaCommand(

@@ -50,7 +50,10 @@ const total = categories.reduce((sum, c) => sum + c.n, 0);
             </article>
           ))}
         </div>
-        <button type="button" class="btn-primary w-full !py-3" data-all>Accetta tutte quelle in pagina ({items.length})</button>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <button type="button" class="btn-primary w-full !py-3" data-all="accept">✅ Accetta tutte quelle in pagina ({items.length})</button>
+          <button type="button" class="chip-btn w-full !py-3" data-all="reject">🗑️ Scarta tutte quelle in pagina ({items.length})</button>
+        </div>
       </>
     )}
   </div>
@@ -72,8 +75,11 @@ const total = categories.reduce((sum, c) => sum + c.n, 0);
     }
     document.querySelectorAll('[data-judge]').forEach((btn) =>
       btn.addEventListener('click', () => judge(btn.getAttribute('data-judge')!, [btn.closest('[data-card]')!])));
-    document.querySelector('[data-all]')?.addEventListener('click', () => {
-      if (confirm('Le accetto tutte?')) judge('accept', [...document.querySelectorAll('[data-card]')]);
-    });
+    document.querySelectorAll('[data-all]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        const action = btn.getAttribute('data-all')!;
+        const question = action === 'accept' ? 'Le accetto tutte?' : 'Le scarto tutte? Si cancellano per sempre.';
+        if (confirm(question)) judge(action, [...document.querySelectorAll('[data-card]')]);
+      }));
   </script>
 </Layout>

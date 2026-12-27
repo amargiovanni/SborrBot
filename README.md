@@ -214,8 +214,8 @@ Tagga `@SborrrrBot_bot`, rispondi a un suo messaggio o scrivigli in privato: ris
 | Cosa | Come |
 |------|------|
 | **Processo al vocale** | Rispondi a un vocale taggandolo (o mandaglielo in privato). Whisper trascrive, Gemma emette la sentenza. Massimo 3 minuti |
-| **Impiccione** | `/impiccione on`: ogni tanto entra da solo in una conversazione, pure sui vocali. Al massimo una volta ogni 2 ore per gruppo |
-| **TG del gruppo** | `/tg on`: alle 22 italiane, se si e parlato abbastanza, va in onda il telegiornale infame. A richiesta con `/tg` |
+| **Impiccione** | `/impiccione on`: ogni tanto entra da solo in una conversazione, pure sui vocali. Al massimo una volta ogni 2 ore per gruppo (modificabile dal pannello) |
+| **TG del gruppo** | Ogni sera alle 20 italiane (ora modificabile dal pannello), se si e parlato abbastanza, va in onda il telegiornale infame. A richiesta con `/tg` |
 
 Impiccione e TG sono **accesi** in tutti i gruppi: `/impiccione off` e `/tg off` li spengono. Il TG e l'unica cosa che conserva messaggi, per al massimo 24 ore; `/tg off` li cancella. `/ai off` spegne tutto quanto.
 

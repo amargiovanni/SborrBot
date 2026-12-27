@@ -1,6 +1,6 @@
 import { Env } from '../types';
 import { TelegramApi } from '../services/telegram';
-import { getCategoryList, getUserStats, deleteUserData, } from '../services/db';
+import { getCategoryList, getUserStats, deleteUserData, getBotSettings } from '../services/db';
 import { getGroupAi, setGroupSwitch } from '../services/group-ai';
 import { sendNewscast } from '../services/newscast';
 import { escapeMarkdownV2Code, mdv2, mdv2raw } from '../utils/markdown';
@@ -31,7 +31,7 @@ const FEATURES: Record<string, { column: 'ai_enabled' | 'chatter_enabled' | 'tg_
   },
   '/tg': {
     column: 'tg_enabled', key: 'tg', name: 'TG del gruppo',
-    on: '📺 TG acceso: tengo da parte i vostri messaggi per 24 ore e alle 22 vi sputtano tutti. /tg per averlo subito, /tg off per spegnerlo e cancellare tutto.',
+    on: '📺 TG acceso: tengo da parte i vostri messaggi per 24 ore e alle {ora} vi sputtano tutti. /tg per averlo subito, /tg off per spegnerlo e cancellare tutto.',
     off: '📺 TG spento e messaggi cancellati. Codardi.',
   },
 };
@@ -113,7 +113,7 @@ export async function handleSlashCommand(
         '• `@SborrrrBot\\_bot qualsiasi cosa` — Ti risponde l\'AI, male\n' +
         '• `/ai on` e `/ai off` — Accende o spegne l\'AI in questo gruppo\\n' +
         '• `/impiccione on` — Mi intrometto ogni tanto, anche sui vocali\\n' +
-        '• `/tg on` — TG del gruppo ogni sera alle 22 \\(`/tg` per averlo subito\\)\\n' +
+        '• `/tg on` — TG del gruppo ogni sera \\(`/tg` per averlo subito\\)\\n' +
         '• Rispondi a un vocale taggandomi — Processo al vocale\\n' +
         '• `zitto sborrbot` — Metti in pausa\n' +
         '• `sveglia sborrbot` — Riattiva\n\n' +
@@ -195,7 +195,7 @@ export async function handleSlashCommand(
       const state = await getGroupAi(env.DB, chatId);
       if (arg === 'on' || arg === 'off') {
         await setGroupSwitch(env.DB, chatId, feature.column, arg === 'on');
-        await api.sendMessage(chatId, arg === 'on' ? feature.on : feature.off);
+        await api.sendMessage(chatId, arg === 'on' ? feature.on.replace('{ora}', (await getBotSettings(env.DB)).tgTime) : feature.off);
       } else if (cmd === '/tg' && state.tg && state.ai) {
         await sendNewscast(env, api, chatId, { userId, username: null }, true);
       } else {

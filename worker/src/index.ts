@@ -7,11 +7,11 @@ const LOG_RETENTION_DAYS = 90;
 // Workers Free allows 50 subrequests per invocation; Telegram about 30 msg/s.
 export const BROADCAST_PER_RUN = 25;
 
-export async function processScheduledMessages(env: Env): Promise<number> {
-  for (const msg of await getDueScheduledMessages(env.DB)) {
+export async function processScheduledMessages(env: Env, now = new Date()): Promise<number> {
+  for (const msg of await getDueScheduledMessages(env.DB, now)) {
     // Claim atomically before queueing: overlapping cron isolates can both read
     // the same due list, so the UPDATE itself decides who owns the send.
-    if (await claimScheduledMessage(env.DB, msg.id, msg.schedule_type === 'once')) {
+    if (await claimScheduledMessage(env.DB, msg.id, msg.schedule_type === 'once', now)) {
       await enqueueBroadcast(env.DB, msg.message_text, msg.target_group_id);
     }
   }

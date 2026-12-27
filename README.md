@@ -19,12 +19,12 @@
   <img src="https://img.shields.io/badge/TypeScript-bestemmie_tipizzate-3178c6?logo=typescript&logoColor=white" alt="TypeScript">
   <img src="https://img.shields.io/badge/Cloudflare_Workers-edge-f38020?logo=cloudflare&logoColor=white" alt="Cloudflare Workers">
   <img src="https://img.shields.io/badge/Astro-7-bc52ee?logo=astro&logoColor=white" alt="Astro 7">
-  <img src="https://img.shields.io/badge/test-52-22c55e" alt="52 test">
+  <img src="https://img.shields.io/badge/test-57-22c55e" alt="57 test">
   <img src="https://img.shields.io/badge/costo-0_%E2%82%AC-ff2e97" alt="0 euro">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licenza-MIT-lightgrey" alt="MIT"></a>
 </p>
 
-**Il bot Telegram piu sborrante che esista.** Ispirato al leggendario SpacoBot, ma piu cattivo, piu scurrile, piu bastardo e con un pannello admin che manco la NASA. Sotto il cofano: due Cloudflare Worker, un database D1, un bucket R2, una coda di broadcast fatta in casa e **52 test** che girano dentro `workerd`. Il tutto sul piano Free, perche le porcherie si fanno gratis.
+**Il bot Telegram piu sborrante che esista.** Ispirato al leggendario SpacoBot, ma piu cattivo, piu scurrile, piu bastardo e con un pannello admin che manco la NASA. Sotto il cofano: due Cloudflare Worker, un database D1, un bucket R2, una coda di broadcast fatta in casa e **57 test** che girano dentro `workerd`. Il tutto sul piano Free, perche le porcherie si fanno gratis.
 
 **Sito**: [sborrbot.soapboxmargio.workers.dev](https://sborrbot.soapboxmargio.workers.dev)
 
@@ -396,7 +396,7 @@ Sotto i 768px le tabelle diventano schede, le categorie chip scorrevoli, le fine
 
 ## Messaggi e orari
 
-Il cron confronta gli orari in **UTC**. Dal pannello inserisci l'ora UTC (in Italia: un'ora indietro d'inverno, due d'estate).
+Gli orari dello scheduler sono in **ora italiana** (`Europe/Rome`), ora legale compresa. Il cron converte a ogni giro: l'ora che salta a marzo non fa perdere messaggi, quella ripetuta a ottobre non li raddoppia.
 
 ## Modello dati
 
@@ -590,17 +590,17 @@ Il deploy e' **manuale**: fare merge non pubblica niente.
 | `403` sul webhook | `BOT_SECRET` diverso da quello registrato: rifai `/register` |
 | Login "non configurato" | Manca un secret del Worker `sborrbot` |
 | "Troppi tentativi" | Aspetta un minuto, animale |
-| Broadcast non parte | L'orario e' in UTC. Poi controlla `broadcast_queue` |
+| Broadcast non parte | L'orario e' quello italiano. Poi controlla `broadcast_queue` |
 | `npm install` muore con `edgesOut` | Bug di npm 10: `npx -y npm@11 install` |
 | Il bot nuovo ha fatto casino | `npx wrangler rollback` dentro `worker/` |
 
 ## Testing e CI
 
-Ti aspettavi spaghetti code scritto alle 3 di notte? Ciccati **52 test**.
+Ti aspettavi spaghetti code scritto alle 3 di notte? Ciccati **57 test**.
 
 | Suite | Quanti | Come |
 |-------|--------|------|
-| **Bot** | 43 | Dentro `workerd`, D1 vero con tutte le migrazioni applicate. Telegram finto, database no |
+| **Bot** | 48 | Dentro `workerd`, D1 vero con tutte le migrazioni applicate. Telegram finto, database no |
 | **Pannello** | 9 | Security header su ogni risposta (redirect compresi) e login che fallisce come deve |
 
 ```bash
@@ -620,7 +620,7 @@ Su ogni PR la CI fa typecheck, test, build e audit. `main` e' protetto: se e' ro
 | Worker | 2 |
 | Tabelle | 10 |
 | Migrazioni | 17 file |
-| Test | 52 |
+| Test | 57 |
 | Consegne broadcast al minuto | 25 |
 | Giorni di memoria dei log | 90 |
 | Segni zodiacali | 12, tutti insultati equamente |
@@ -655,4 +655,4 @@ MIT License — fai quello cazzo che vuoi. Vedi [LICENSE](LICENSE).
 
 ---
 
-*Fatto con amore, bestemmie, 2000+ frasi di insulti, 52 test automatici e tanto caffe. Powered by Cloudflare Workers, D1 e R2. Infrastruttura enterprise al servizio della cazzata, con la CI che veglia sulle bestemmie.*
+*Fatto con amore, bestemmie, 2000+ frasi di insulti, 57 test automatici e tanto caffe. Powered by Cloudflare Workers, D1 e R2. Infrastruttura enterprise al servizio della cazzata, con la CI che veglia sulle bestemmie.*

@@ -16,6 +16,7 @@ const configMeta: Record<string, { label: string; description: string; type: str
   ai_replies: { label: 'Risposte AI', description: 'Quando lo tagghi o gli rispondi, risponde con l\'intelligenza artificiale', type: 'toggle', icon: '🧠', section: 'features' },
   tg_time: { label: 'Ora del TG', description: 'Quando va in onda il TG del gruppo, ora italiana', type: 'time', icon: '📺', section: 'features' },
   chime_pause_hours: { label: 'Pausa tra intromissioni', description: 'Ore minime tra due intromissioni nello stesso gruppo', type: 'number', icon: '👃', section: 'features' },
+  images_per_day: { label: 'Immagini proposte al giorno', description: 'Quante ne inventa (0 = stop, max 80). Ognuna costa circa 104 neuroni dei 10.000 giornalieri', type: 'number', icon: '🖼️', section: 'features' },
   audio_default: { label: 'Audio', description: 'I comandi audio rispondono in tutti i gruppi', type: 'toggle', icon: '🔊', section: 'features' },
 };
 

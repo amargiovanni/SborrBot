@@ -25,6 +25,13 @@ const PHOTO_PATTERNS: { pattern: RegExp; slug: string }[] = [
   { pattern: /\bculo\b/i, slug: 'culo' },
   { pattern: /\btette\b/i, slug: 'tette' },
   { pattern: /\bdegrado\b/i, slug: 'degrado' },
+  { pattern: /\b(?:cibo|cucina)\b/i, slug: 'cibo-criminale' },
+  { pattern: /\b(?:animal[ei]|gatt[oi]|piccion[ei])\b/i, slug: 'animali-stronzi' },
+  { pattern: /\b(?:diavol[oi]|demonio|demoni|satana)\b/i, slug: 'demoni' },
+  { pattern: /\b(?:postumi|sbornia|hangover)\b/i, slug: 'postumi' },
+  { pattern: /\b(?:ufficio|riunione)\b/i, slug: 'ufficio' },
+  { pattern: /\bcessi\b/i, slug: 'cessi' },
+  { pattern: /\b(?:ferie|vacanz[ae])\b/i, slug: 'ferie' },
 ];
 
 export async function handleMediaCommand(
@@ -74,10 +81,8 @@ export async function handleMediaCommand(
     if (!enabled.photos || !pattern.test(text)) continue;
 
     const media = await getRandomMedia(env.DB, slug);
-    if (!media) {
-      await api.sendMessage(chatId, `Nessuna foto disponibile per "${slug}". Aggiungile dal backoffice! 📷`);
-      return { handled: true, command: slug, responseType: 'photo' };
-    }
+    // Nothing approved yet: let the word pass as ordinary chat.
+    if (!media) continue;
 
     // Use cached telegram_file_id if available
     if (media.telegram_file_id) {

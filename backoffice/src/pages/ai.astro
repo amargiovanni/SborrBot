@@ -54,7 +54,7 @@ const boards = [
       <ul class="space-y-1">
         {stats?.kinds.map((k) => (
           <li class="flex justify-between gap-3 text-sm font-bold">
-            <span>{({ reply: '💬 Risposte', voice: '🎙️ Vocali', chime: '👃 Intromissioni', tg: '📺 TG' } as Record<string, string>)[k.kind] ?? k.kind}</span>
+            <span>{({ reply: '💬 Risposte', voice: '🎙️ Vocali', chime: '👃 Intromissioni', tg: '📺 TG', image: '🖼️ Immagini' } as Record<string, string>)[k.kind] ?? k.kind}</span>
             <span class="tabular-nums">{k.count} · {n(k.neurons)} n.</span>
           </li>
         ))}

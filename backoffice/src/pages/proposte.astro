@@ -1,0 +1,79 @@
+---
+import { env } from 'cloudflare:workers';
+import Layout from '../layouts/Layout.astro';
+
+const PAGE = 24;
+const category = Number(Astro.url.searchParams.get('category')) || 0;
+let items: { id: number; caption: string | null; name: string; prompt: string }[] = [];
+let categories: { id: number; name: string; n: number }[] = [];
+if (env?.DB) {
+  categories = (await env.DB.prepare(
+    `SELECT c.id, c.name, COUNT(*) AS n FROM media_suggestions s JOIN categories c ON c.id = s.category_id
+     WHERE s.status = 'pending' GROUP BY c.id ORDER BY c.name`
+  ).all<{ id: number; name: string; n: number }>()).results;
+  items = (await env.DB.prepare(
+    `SELECT s.id, s.caption, s.prompt, c.name FROM media_suggestions s JOIN categories c ON c.id = s.category_id
+     WHERE s.status = 'pending' AND (?1 = 0 OR c.id = ?1) ORDER BY s.id LIMIT ${PAGE}`
+  ).bind(category).all<{ id: number; caption: string | null; name: string; prompt: string }>()).results;
+}
+const total = categories.reduce((sum, c) => sum + c.n, 0);
+---
+
+<Layout title="Proposte">
+  <div class="space-y-4">
+    <div>
+      <h1 class="text-3xl">Proposte</h1>
+      <p class="text-sm font-bold">{total} immagini in attesa. Il bot manda solo quelle che accetti. La didascalia si può cambiare.</p>
+    </div>
+
+    <div class="flex flex-wrap gap-2">
+      <a href="/proposte" class={`chip-btn ${category === 0 ? '!bg-acid' : ''}`}>Tutte ({total})</a>
+      {categories.map((c) => <a href={`/proposte?category=${c.id}`} class={`chip-btn ${category === c.id ? '!bg-acid' : ''}`}>{c.name} ({c.n})</a>)}
+    </div>
+
+    {items.length === 0 ? (
+      <p class="panel p-4 font-bold">Niente da giudicare. Ne arrivano di nuove ogni giorno.</p>
+    ) : (
+      <>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {items.map((s) => (
+            <article class="panel overflow-hidden" data-card={s.id}>
+              <img src={`/api/suggestions?id=${s.id}`} alt={s.prompt} loading="lazy" width="1024" height="1024" class="w-full aspect-square object-cover" />
+              <div class="p-3 space-y-2">
+                <div class="text-xs font-bold uppercase">{s.name}</div>
+                <input class="input-field w-full" value={s.caption ?? ''} maxlength="300" aria-label="Didascalia" data-caption />
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" class="chip-btn !bg-acid !py-3" data-judge="accept">✅ Accetta</button>
+                  <button type="button" class="chip-btn !py-3" data-judge="reject">🗑️ Scarta</button>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+        <button type="button" class="btn-primary w-full !py-3" data-all>Accetta tutte quelle in pagina ({items.length})</button>
+      </>
+    )}
+  </div>
+
+  <script>
+    const read = (card: Element) => ({
+      id: Number(card.getAttribute('data-card')),
+      caption: card.querySelector<HTMLInputElement>('[data-caption]')!.value,
+    });
+    async function judge(action: string, cards: Element[]) {
+      const res = await fetch('/api/suggestions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, items: cards.map(read) }),
+      });
+      if (!res.ok) return alert('Non ha funzionato, riprova.');
+      cards.forEach((c) => c.remove());
+      if (!document.querySelector('[data-card]')) window.location.reload();
+    }
+    document.querySelectorAll('[data-judge]').forEach((btn) =>
+      btn.addEventListener('click', () => judge(btn.getAttribute('data-judge')!, [btn.closest('[data-card]')!])));
+    document.querySelector('[data-all]')?.addEventListener('click', () => {
+      if (confirm('Le accetto tutte?')) judge('accept', [...document.querySelectorAll('[data-card]')]);
+    });
+  </script>
+</Layout>

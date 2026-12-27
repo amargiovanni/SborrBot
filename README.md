@@ -219,6 +219,10 @@ Tagga `@SborrrrBot_bot`, rispondi a un suo messaggio o scrivigli in privato: ris
 
 Impiccione e TG sono **accesi** in tutti i gruppi: `/impiccione off` e `/tg off` li spengono. Il TG e l'unica cosa che conserva messaggi, per al massimo 24 ore; `/tg off` li cancella. `/ai off` spegne tutto quanto.
 
+### IMMAGINI NUOVE, COL TUO OK
+
+Ogni giorno il bot si inventa immagini (FLUX su Workers AI, niente persone vere e niente sesso) per `degrado`, `cibo`, `animali`, `diavolo`, `postumi`, `ufficio`, `cessi` e `ferie`, ognuna con la sua didascalia infame. Finiscono nella pagina **Proposte** del pannello: accetti o scarti, e solo quelle accettate arrivano nei gruppi. Quante al giorno si decide nelle Impostazioni.
+
 ---
 
 ## Reazioni Emoji Automatiche
@@ -670,7 +674,7 @@ Su ogni PR la CI fa typecheck, test, build e audit. `main` e' protetto: se e' ro
 | Frasi precaricate | 2500+ |
 | Worker | 2 |
 | Tabelle | 12 |
-| Migrazioni | 22 file |
+| Migrazioni | 23 file |
 | Test | 78 |
 | Consegne broadcast al minuto | 25 |
 | Giorni di memoria dei log | 90 |

@@ -52,7 +52,7 @@ function formatDate(dateStr: string) {
     <div class="content-split flex flex-col gap-4 lg:flex-row lg:gap-6 lg:min-h-[600px]">
       <!-- Sidebar categorie -->
       <div class="cat-rail min-w-0 lg:w-56 lg:flex-shrink-0">
-        <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] sticky top-6">
+        <div class="panel sticky top-6">
           <div class="p-3 border-b border-gray-200 dark:border-gray-800">
             <input type="text" id="catSearch" placeholder="Cerca categoria..." class="input-field !py-2 text-sm" />
           </div>
@@ -85,7 +85,7 @@ function formatDate(dateStr: string) {
             </div>
 
             <!-- Upload form -->
-            <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6">
+            <div class="panel p-5 md:p-6">
               <form id="uploadForm" enctype="multipart/form-data" class="flex gap-3 items-end flex-wrap">
                 <div class="flex-1 min-w-[200px]">
                   <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">File immagine (jpg, png, gif)</label>
@@ -101,7 +101,7 @@ function formatDate(dateStr: string) {
             </div>
 
             <!-- Gallery -->
-            <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] overflow-hidden">
+            <div class="panel overflow-hidden">
               {items.length > 0 ? (
                 <>
                   <!-- View toggle -->

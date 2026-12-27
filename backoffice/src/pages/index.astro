@@ -1,1976 +1,275 @@
 ---
 import TryMe from '../components/TryMe.astro';
-// Landing page - pubblica, senza autenticazione
+
+// Public landing page, no authentication.
+const add = 'https://t.me/SborrrrBot_bot?startgroup=true';
+const repo = 'https://github.com/amargiovanni/SborrBot';
+
+const tape = ['PORCODDIO', 'INSULTA MARIO', 'MADONNA LADRA', 'OROSCOPO OSCENO', 'FICCALO NEL GRUPPO', 'DIO CANE', 'ZERO FILTRI'];
+const chat = [
+  { who: 'Gigi', me: false, text: 'ragazzi stasera calcetto?' },
+  { who: 'SborrBot', me: true, text: 'Calcetto? Gigi porta le ginocchia di un ottantenne e l’ego di Totti.' },
+  { who: 'Ale', me: false, text: 'insulta Gigi' },
+  { who: 'SborrBot', me: true, text: 'Gigi, porcoddio, sei la prova che anche Dio consegna senza testare.' },
+  { who: 'Gigi', me: false, text: 'che palle il lunedì' },
+  { who: 'SborrBot', me: true, text: 'Buon lunedì un cazzo, Gigi.' },
+];
+const deck = [
+  { icon: '💀', title: 'Insulti', cmd: 'insulta [nome]', text: 'Su misura, a raffica. Con insulta combo ne arrivano tre e poi FATALITY.', tone: 'pink' },
+  { icon: '⚡', title: 'Bestemmie', cmd: 'bestemmia', text: 'Fresche di giornata. Mosconi approva dall’alto.', tone: 'acid' },
+  { icon: '📰', title: 'Fake news', cmd: 'notizia', text: 'Flash sui tuoi amici. Fonti: nessuna.', tone: 'blue' },
+  { icon: '🔮', title: 'Oroscopo', cmd: 'oroscopo leone', text: 'Le stelle ti schifano, segno per segno.', tone: 'sun' },
+  { icon: '🔊', title: 'Audio', cmd: 'richard benson', text: 'Mosconi, De Sica, Benson e compagnia urlante.', tone: 'orange' },
+  { icon: '🍑', title: 'Foto', cmd: 'degrado', text: 'Roba NSFW. Spegnibile dal pannello, se sei un bacchettone.', tone: 'pink' },
+  { icon: '🌧️', title: 'Meteo', cmd: 'meteo pescara', text: 'Meteo vero, commento da stronzi.', tone: 'blue' },
+  { icon: '🕵️', title: 'Intercettazioni', cmd: 'intercettazione', text: 'Due del gruppo, a caso, beccati al telefono.', tone: 'acid' },
+];
+const triggers = [
+  { word: 'juve', reply: 'Hai nominato la Juve: preparati, gobbo.' },
+  { word: 'inter', reply: 'Pazza Inter un cazzo. Pazzo sei tu che ci spendi l’abbonamento.' },
+  { word: 'lunedì', reply: 'Lunedì. Anche Dio oggi non risponde al telefono, porco lui.' },
+  { word: 'lavoro', reply: 'Tu al lavoro sei come la stampante: occupi spazio e ti blocchi.' },
+  { word: 'soldi', reply: 'Il tuo conto corrente fa eco, porcoddio.' },
+  { word: 'birra', reply: 'Il tuo fegato ha assunto un avvocato.' },
+  { word: 'calcetto', reply: 'Il tuo ruolo naturale è quello che paga il campo.' },
+  { word: 'sesso', reply: 'L’ultima volta che hai scopato c’era la lira.' },
+  { word: 'cesso', reply: 'Quaranta minuti in bagno: o stai male o hai il livello nuovo.' },
+  { word: 'traffico', reply: 'La freccia! È quella levetta del cazzo!' },
+  { word: 'vegano', reply: 'Il tofu non sa di niente, proprio come te.' },
+  { word: 'fantacalcio', reply: 'Hai lasciato la tripletta in panchina. Di nuovo.' },
+];
+const privacy = [
+  { q: 'Zero tracking, zero cazzate', a: 'Niente cookie di profilazione, niente analytics di terze parti, niente pixel.' },
+  { q: 'Cosa salviamo', a: 'ID Telegram, username, comando, orario e gruppo. I log si cancellano dopo 90 giorni.' },
+  { q: 'Guarda i tuoi dati', a: 'Scrivi /mydata (art. 15 GDPR). Sono quattro stronzate, non siamo Facebook.' },
+  { q: 'Sparisci', a: 'Scrivi /deleteme (art. 17 GDPR) e cancelliamo i tuoi log. /privacy mostra l’informativa (art. 13).' },
+  { q: 'Open source, porco dio', a: 'Il codice è tutto su GitHub: controlla tu che non facciamo porcherie coi tuoi dati.' },
+];
 ---
 
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#04060f" />
+  <meta name="theme-color" content="#ff3d8b" />
   <title>SborrBot - Il bot Telegram più sborrante del web</title>
   <meta name="description" content="SborrBot: insulti personalizzati, oroscopi osceni, fake news sui tuoi amici e molto altro. Aggiungilo al tuo gruppo Telegram. Open source." />
   <meta property="og:title" content="SborrBot - Il bot Telegram più cattivo del web" />
   <meta property="og:description" content="Insulti, bestemmie, oroscopi osceni e fake news. Gratis. Open source. Aggiungi SborrBot al tuo gruppo." />
   <meta property="og:image" content="/sborrbot.jpeg" />
-  <meta name="theme-color" content="#04060f" media="(prefers-color-scheme: dark)" />
-  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
   <meta name="google-site-verification" content="6_btxv3HxPR-79ibYh3sV-boUcR-vtSISOndBaILxa4" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💀</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Mono:wght@300;400;500&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
 </head>
 <body>
 
-<!-- ═══════════════════════ NAVBAR ═══════════════════════ -->
-<nav class="navbar" id="navbar">
-  <div class="nav-inner">
-    <a href="/" class="nav-logo">
-      <img src="/sborrbot.jpeg" alt="" class="nav-avatar" />
-      <span class="nav-brand">SborrBot</span>
-    </a>
-    <div class="nav-links">
-      <a href="https://github.com/amargiovanni/SborrBot" target="_blank" rel="noopener" class="nav-link gh-link">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-        <span>GitHub</span>
-      </a>
-      <a href="https://t.me/SborrrrBot_bot?startgroup=true" target="_blank" rel="noopener" class="nav-btn">
-        Ficcalo nel gruppo
-        <span class="nav-btn-arrow">&rarr;</span>
-      </a>
-    </div>
-  </div>
-</nav>
+<header class="bar">
+  <a href="/" class="mark">SBORR<em>BOT</em></a>
+  <a class="btn small" href={add} target="_blank" rel="noopener">Ficcalo nel gruppo</a>
+</header>
 
-<!-- ═══════════════════════ HERO ═══════════════════════ -->
-<section class="hero">
-  <div class="hero-bg"></div>
-  <div class="scanlines"></div>
-  <div class="particles" aria-hidden="true">
-    <span></span><span></span><span></span><span></span>
-    <span></span><span></span><span></span><span></span>
-    <span></span><span></span><span></span><span></span>
-    <span></span><span></span><span></span><span></span>
+<main>
+  <section class="hero">
+    <div class="intro">
+    <div class="title">
+      <h1><span>SBORR</span><span class="outline">BOT</span></h1>
+      <img class="mascot" src="/sborrbot.jpeg" alt="La mascotte di SborrBot" width="180" height="180" />
+      <p class="stamp">VIETATO<br />AI BACCHETTONI</p>
+    </div>
+    <p class="claim">Il bot Telegram che <mark>insulta i tuoi amici</mark> al posto tuo. Gratis, porcoddio.</p>
+    </div>
+    <TryMe />
+  </section>
+
+  <div class="tapes" aria-hidden="true">
+    <div class="tape a"><div>{[...tape, ...tape].map((t) => <span>{t} ✦</span>)}</div></div>
+    <div class="tape b"><div>{[...tape, ...tape].reverse().map((t) => <span>{t} ✦</span>)}</div></div>
   </div>
 
-  <div class="hero-content">
-    <div class="avatar-wrap">
-      <div class="avatar-ring"></div>
-      <div class="avatar-ring ring2"></div>
-      <img src="/sborrbot.jpeg" alt="SborrBot" class="avatar" />
-    </div>
-
-    <div class="name-wrap">
-      <h1 class="bot-name" data-text="SborrBot">SborrBot</h1>
-      <div class="name-underline"></div>
-    </div>
-
-    <p class="bot-sub">
-      <span class="typing-text">il bot Telegram più cattivo del web</span><span class="cursor-blink">█</span>
-    </p>
-
-    <p class="hero-desc">
-      Insulti su misura, oroscopi osceni, fake news sui tuoi amici,
-      bestemmie fresche e molto altro. Gratis. Perché siamo stronzi generosi.
-    </p>
-
-    <div class="hero-ctas">
-      <a href="https://t.me/SborrrrBot_bot?startgroup=true" target="_blank" rel="noopener" class="cta-primary">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.562 8.248l-2.018 9.51c-.148.658-.537.818-1.084.508l-3-2.21-1.447 1.394c-.16.16-.295.295-.605.295l.213-3.053 5.56-5.023c.242-.213-.054-.333-.373-.12L7.116 14.37 4.15 13.45c-.65-.203-.662-.65.136-.963l10.892-4.197c.54-.195 1.016.12.84.958h-.456z"/></svg>
-        <span>FICCALO NEL GRUPPO</span>
-        <span class="cta-arrow">&rarr;</span>
-      </a>
-      <a href="https://github.com/amargiovanni/SborrBot" target="_blank" rel="noopener" class="cta-secondary">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-        <span>Codice sorgente</span>
-      </a>
-    </div>
-
-    <p class="cta-microcopy">Gratis. 10 secondi. Zero configurazione. Danni permanenti.</p>
-
-    <div class="hero-stats">
-      <div class="stat">
-        <span class="stat-num">2000+</span>
-        <span class="stat-label">frasi di insulti</span>
-      </div>
-      <div class="stat-sep"></div>
-      <div class="stat">
-        <span class="stat-num">50+</span>
-        <span class="stat-label">comandi</span>
-      </div>
-      <div class="stat-sep"></div>
-      <div class="stat">
-        <span class="stat-num">0%</span>
-        <span class="stat-label">filtri decenza</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="scroll-hint" aria-hidden="true">
-    <span class="scroll-text">scorri per scoprire le feature</span>
-    <div class="scroll-arrow">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
-    </div>
-  </div>
-</section>
-
-<TryMe />
-
-<!-- ═══════════════════════ DEMO CHAT ═══════════════════════ -->
-<section class="demo" id="demo">
-  <div class="section-inner">
-    <div class="section-header">
-      <span class="section-badge">GUARDA CHE ROBA</span>
-      <h2 class="section-title">Il bot all'opera, dal vivo</h2>
-      <p class="section-desc">Questa è una chat vera. Beh, quasi. Gli insulti sono veri al 100%.</p>
-    </div>
-
-    <div class="chat-window">
-      <div class="chat-bar">
-        <img src="/sborrbot.jpeg" alt="" class="chat-avatar" />
-        <div class="chat-bar-info">
-          <span class="chat-title">Gli Amici Della Bestemmia 💀</span>
-          <span class="chat-members">6 membri, 1 bot senza pietà</span>
+  <section class="block">
+    <h2>Il tuo gruppo,<br />cinque minuti dopo</h2>
+    <div class="phone">
+      <p class="phone-head">Gli Amici Della Bestemmia 💀</p>
+      {chat.map((m) => (
+        <div class:list={['msg', m.me && 'bot']}>
+          <b>{m.who}</b>{m.text}
         </div>
-      </div>
-      <div class="chat-body">
-        <div class="msg msg-in msg-anim">
-          <span class="msg-author">Marco</span>
-          <p>insulta Luca</p>
-        </div>
-        <div class="msg msg-bot msg-anim">
-          <span class="msg-author">SborrBot</span>
-          <p>Luca, sei la dimostrazione vivente che l'evoluzione ogni tanto ingrana la retromarcia. 💀</p>
-        </div>
-        <div class="msg msg-in msg-anim">
-          <span class="msg-author">Luca</span>
-          <p>oroscopo leone</p>
-        </div>
-        <div class="msg msg-bot msg-anim">
-          <span class="msg-author">SborrBot</span>
-          <p>🔮 <b>Oroscopo di oggi — Leone</b> ♌<br/>Le stelle dicono che oggi brillerai. Come una pozzanghera sotto un lampione, ma brillerai.</p>
-        </div>
-        <div class="msg msg-in msg-anim">
-          <span class="msg-author">Giulia</span>
-          <p>comunque la juve quest'anno è fortissima</p>
-          <span class="msg-reaction">💩</span>
-        </div>
-        <div class="msg msg-bot msg-anim">
-          <span class="msg-author">SborrBot</span>
-          <p>Giulia, nominare la Juve in questo gruppo è reato. La sanzione è la vergogna eterna. 💩</p>
-        </div>
-      </div>
-      <div class="chat-input">
-        <span class="chat-input-hint">Scrivi "insulta [nome]" e guarda il mondo bruciare…</span>
-      </div>
+      ))}
     </div>
+  </section>
 
-    <div class="demo-cta">
-      <a href="https://t.me/SborrrrBot_bot?startgroup=true" target="_blank" rel="noopener" class="cta-primary">
-        <span>Lo voglio nel mio gruppo</span>
-        <span class="cta-arrow">&rarr;</span>
-      </a>
-      <span class="demo-cta-sub">Anche il tuo gruppo se lo merita. Soprattutto quello dei parenti.</span>
+  <section class="block deck-wrap">
+    <h2>L’arsenale</h2>
+    <p class="hint">Scorri col dito →</p>
+    <div class="deck">
+      {deck.map((c) => (
+        <article class={`card ${c.tone}`}>
+          <span class="icon" aria-hidden="true">{c.icon}</span>
+          <h3>{c.title}</h3>
+          <p>{c.text}</p>
+          <code>{c.cmd}</code>
+        </article>
+      ))}
     </div>
-  </div>
-</section>
+  </section>
 
-<!-- ═══════════════════════ FEATURES ═══════════════════════ -->
-<section class="features" id="features">
-  <div class="section-inner">
-    <div class="section-header">
-      <span class="section-badge">COSA FA 'STO COSO</span>
-      <h2 class="section-title">Un arsenale di cattiveria</h2>
-      <p class="section-desc">Tutto quello che ti serve per rendere il tuo gruppo Telegram un posto peggiore.</p>
+  <section class="block">
+    <h2>Nomina e paga</h2>
+    <p class="hint">Scrivi una di queste parole in chat e lui si intromette. Toccane una.</p>
+    <div class="stickers">
+      {triggers.map((t) => <button type="button" data-reply={t.reply}>{t.word}</button>)}
     </div>
+    <p class="answer" id="answer" aria-live="polite">Aspetto. Stronzo.</p>
+  </section>
 
-    <div class="feat-grid">
-      <div class="feat-card feat-card-lg">
-        <div class="feat-icon-wrap"><span class="feat-icon">💀</span></div>
-        <h3 class="feat-name">Insulti personalizzati</h3>
-        <p class="feat-desc">Scrivi <code>insulta Mario</code> e il bot genera un insulto unico, fresco e devastante. Con <code>insulta combo</code> ne spara tre di fila. FATALITY.</p>
-        <div class="feat-tags">
-          <span class="feat-tag">insulta [nome]</span>
-          <span class="feat-tag">insulta combo [nome]</span>
-        </div>
-      </div>
+  <section class="numbers">
+    <p><b>2500+</b>frasi</p>
+    <p><b>50+</b>comandi</p>
+    <p><b>0€</b>per sempre</p>
+  </section>
 
-      <div class="feat-card">
-        <div class="feat-icon-wrap"><span class="feat-icon">🔮</span></div>
-        <h3 class="feat-name">Oroscopi osceni</h3>
-        <p class="feat-desc">Le stelle dicono che sei un coglione. Oroscopo personalizzato per segno zodiacale, zero filtri.</p>
-        <div class="feat-tags">
-          <span class="feat-tag">oroscopo ariete</span>
-        </div>
-      </div>
+  <section class="block" id="privacy">
+    <h2>Stronzi,<br />non criminali</h2>
+    {privacy.map((p) => (
+      <details>
+        <summary>{p.q}</summary>
+        <p>{p.a}</p>
+      </details>
+    ))}
+  </section>
 
-      <div class="feat-card">
-        <div class="feat-icon-wrap"><span class="feat-icon">📰</span></div>
-        <h3 class="feat-name">Fake news flash</h3>
-        <p class="feat-desc">Breaking news su un membro random del gruppo. Notizie inventate ma stranamente plausibili.</p>
-        <div class="feat-tags">
-          <span class="feat-tag">notizia</span>
-          <span class="feat-tag">segreto</span>
-        </div>
-      </div>
+  <section class="end">
+    <h2>Ficcalo<br />nel gruppo</h2>
+    <p>Dieci secondi. Zero configurazione. Danni permanenti.</p>
+    <a class="btn huge" href={add} target="_blank" rel="noopener">DAI, CAZZO →</a>
+  </section>
+</main>
 
-      <div class="feat-card">
-        <div class="feat-icon-wrap"><span class="feat-icon">⚰️</span></div>
-        <h3 class="feat-name">Necrologi pre-mortem</h3>
-        <p class="feat-desc">Perche aspettare che muori? Il bot scrive il tuo necrologio ed elogio funebre adesso.</p>
-        <div class="feat-tags">
-          <span class="feat-tag">necrologio [nome]</span>
-          <span class="feat-tag">autopsia [nome]</span>
-        </div>
-      </div>
-
-      <div class="feat-card">
-        <div class="feat-icon-wrap"><span class="feat-icon">🩺</span></div>
-        <h3 class="feat-name">Diagnosi mediche</h3>
-        <p class="feat-desc">Referti medici assurdi e completamente inventati. La sanita pubblica peggiore che tu abbia mai visto.</p>
-        <div class="feat-tags">
-          <span class="feat-tag">diagnosi [nome]</span>
-          <span class="feat-tag">cv [nome]</span>
-        </div>
-      </div>
-
-      <div class="feat-card">
-        <div class="feat-icon-wrap"><span class="feat-icon">😈</span></div>
-        <h3 class="feat-name">Bestemmie & saggezza</h3>
-        <p class="feat-desc">Bestemmie fresche, citazioni di nonno ubriaco e perle di saggezza che non trovi su nessun libro.</p>
-        <div class="feat-tags">
-          <span class="feat-tag">bestemmia</span>
-          <span class="feat-tag">come diceva mio nonno</span>
-        </div>
-      </div>
-
-      <div class="feat-card">
-        <div class="feat-icon-wrap"><span class="feat-icon">⛅</span></div>
-        <h3 class="feat-name">Meteo volgare</h3>
-        <p class="feat-desc">Previsioni meteo reali (da OpenWeatherMap) ma commentate come solo SborrBot sa fare.</p>
-        <div class="feat-tags">
-          <span class="feat-tag">meteo Roma</span>
-        </div>
-      </div>
-
-      <div class="feat-card">
-        <div class="feat-icon-wrap"><span class="feat-icon">🗣️</span></div>
-        <h3 class="feat-name">Audio epici</h3>
-        <p class="feat-desc">Germano Mosconi, Richard Benson, Christian De Sica, Homer Simpson. Le voci sacre del trash italiano.</p>
-        <div class="feat-tags">
-          <span class="feat-tag">germano mosconi</span>
-          <span class="feat-tag">richard benson</span>
-        </div>
-      </div>
-
-      <div class="feat-card">
-        <div class="feat-icon-wrap"><span class="feat-icon">💩</span></div>
-        <h3 class="feat-name">Anti-Juve automatico</h3>
-        <p class="feat-desc">Qualcuno scrive "Juve" nel gruppo? Il bot reagisce istantaneamente. Perche i gobbi vanno puniti.</p>
-        <div class="feat-tags">
-          <span class="feat-tag">auto-trigger</span>
-        </div>
-      </div>
-
-      <div class="feat-card">
-        <div class="feat-icon-wrap"><span class="feat-icon">🍝</span></div>
-        <h3 class="feat-name">Ricette & complotti</h3>
-        <p class="feat-desc">Ricette disgustose dello chef, teorie del complotto su membri del gruppo e testamenti assurdi.</p>
-        <div class="feat-tags">
-          <span class="feat-tag">ricetta</span>
-          <span class="feat-tag">complotto</span>
-          <span class="feat-tag">eredita</span>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ═══════════════════════ MID CTA ═══════════════════════ -->
-<section class="mid-cta">
-  <div class="section-inner">
-    <div class="mid-cta-card">
-      <p class="mid-cta-text">Ok, hai capito cosa fa. Che altro vuoi sapere, il segno zodiacale?</p>
-      <a href="https://t.me/SborrrrBot_bot?startgroup=true" target="_blank" rel="noopener" class="cta-primary">
-        <span>FICCALO NEL GRUPPO</span>
-        <span class="cta-arrow">&rarr;</span>
-      </a>
-    </div>
-  </div>
-</section>
-
-<!-- ═══════════════════════ HOW IT WORKS ═══════════════════════ -->
-<section class="how-it-works">
-  <div class="section-inner">
-    <div class="section-header">
-      <span class="section-badge">COME FUNZIONA</span>
-      <h2 class="section-title">Tre passi verso il degrado</h2>
-    </div>
-
-    <div class="steps">
-      <div class="step">
-        <div class="step-num">1</div>
-        <h3 class="step-title">Aggiungi il bot al gruppo</h3>
-        <p class="step-desc">Clicca il pulsante, aggiungi SborrBot al tuo gruppo Telegram e dagli i permessi per leggere e scrivere messaggi.</p>
-      </div>
-      <div class="step-connector"><span></span></div>
-      <div class="step">
-        <div class="step-num">2</div>
-        <h3 class="step-title">Scrivi un comando</h3>
-        <p class="step-desc">Non serve nessuna slash. Scrivi <code>insulta Mario</code> o <code>oroscopo leone</code> direttamente in chat, come un messaggio normale.</p>
-      </div>
-      <div class="step-connector"><span></span></div>
-      <div class="step">
-        <div class="step-num">3</div>
-        <h3 class="step-title">Goditi il caos</h3>
-        <p class="step-desc">Il bot risponde istantaneamente con testi, audio, foto o sticker. Nessuna censura. Nessun filtro. Nessun rimorso.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ═══════════════════════ OPEN SOURCE ═══════════════════════ -->
-<section class="opensource">
-  <div class="section-inner">
-    <div class="os-card">
-      <div class="os-content">
-        <span class="section-badge">OPEN SOURCE</span>
-        <h2 class="os-title">Il codice e tutto tuo,<br/>nerd di merda.</h2>
-        <p class="os-desc">
-          SborrBot e 100% open source. Puoi leggere ogni singola riga di codice, forkarlo,
-          modificarlo e hostarlo da solo. Non spiamo un cazzo &mdash; il codice parla da se.
-        </p>
-        <div class="os-stack">
-          <div class="stack-item">
-            <span class="stack-icon">
-              <svg width="20" height="20" viewBox="0 0 128 128"><path fill="currentColor" d="M64.004 25.602c-17.067 0-27.73 8.535-32 25.603 6.398-8.534 13.867-11.733 22.398-9.597 4.871 1.22 8.352 4.762 12.207 8.685C72.883 56.629 80.145 64 96.004 64c17.066 0 27.73-8.535 32-25.602-6.399 8.534-13.867 11.733-22.399 9.597-4.87-1.22-8.352-4.762-12.207-8.685-6.273-6.336-13.535-13.71-29.394-13.71zM32.004 64c-17.066 0-27.73 8.535-32 25.602 6.399-8.534 13.867-11.733 22.399-9.597 4.87 1.22 8.352 4.762 12.207 8.685C40.883 95.025 48.145 102.4 64.004 102.4c17.066 0 27.73-8.536 32-25.603-6.399 8.534-13.867 11.733-22.399 9.598-4.87-1.22-8.352-4.763-12.207-8.686C55.125 71.373 47.863 64 32.004 64z"/></svg>
-            </span>
-            <span>Tailwind CSS</span>
-          </div>
-          <div class="stack-item">
-            <span class="stack-icon">CF</span>
-            <span>Cloudflare Workers</span>
-          </div>
-          <div class="stack-item">
-            <span class="stack-icon">D1</span>
-            <span>Cloudflare D1</span>
-          </div>
-          <div class="stack-item">
-            <span class="stack-icon">R2</span>
-            <span>Cloudflare R2</span>
-          </div>
-          <div class="stack-item">
-            <span class="stack-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-            </span>
-            <span>TypeScript</span>
-          </div>
-        </div>
-        <a href="https://github.com/amargiovanni/SborrBot" target="_blank" rel="noopener" class="os-btn">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-          <span>Vedi su GitHub</span>
-          <span class="os-btn-arrow">&rarr;</span>
-        </a>
-      </div>
-      <div class="os-visual">
-        <div class="code-window">
-          <div class="code-bar">
-            <span class="dot red"></span>
-            <span class="dot yellow"></span>
-            <span class="dot green"></span>
-            <span class="code-title">bot.ts</span>
-          </div>
-          <pre class="code-body"><code set:html={`<span class="c-comment">// SborrBot - il bot che non hai chiesto</span>
-<span class="c-keyword">const</span> <span class="c-var">bot</span> = <span class="c-keyword">new</span> <span class="c-type">TelegramBot</span>({
-  <span class="c-prop">name</span>: <span class="c-string">"SborrBot"</span>,
-  <span class="c-prop">censura</span>: <span class="c-bool">false</span>,
-  <span class="c-prop">pietà</span>: <span class="c-bool">false</span>,
-  <span class="c-prop">vergogna</span>: <span class="c-bool">false</span>,
-  <span class="c-prop">filtri</span>: <span class="c-bool">null</span>,
-});
-
-<span class="c-var">bot</span>.<span class="c-func">on</span>(<span class="c-string">"insulta"</span>, (ctx) =&gt; {
-  ctx.<span class="c-func">reply</span>(<span class="c-func">generateInsulto</span>(
-    ctx.<span class="c-prop">target</span>
-  ));
-});`} /></pre>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ═══════════════════════ PRIVACY ═══════════════════════ -->
-<section class="privacy" id="privacy">
-  <div class="section-inner">
-    <div class="section-header">
-      <span class="section-badge">PRIVACY DEL CAZZO</span>
-      <h2 class="section-title">Psicopatici della privacy</h2>
-      <p class="section-desc">Siamo stronzi, non criminali. I tuoi dati li trattiamo meglio di come trattiamo i tuoi amici.</p>
-    </div>
-
-    <div class="privacy-grid">
-      <div class="feat-card">
-        <div class="feat-icon-wrap"><span class="feat-icon">🔒</span></div>
-        <h3 class="feat-name">Zero tracking, zero cazzate</h3>
-        <p class="feat-desc">Niente cookie di profilazione, niente analytics di terze parti, niente pixel di tracciamento. Non sappiamo chi cazzo sei e ci va benissimo cosi.</p>
-      </div>
-
-      <div class="feat-card">
-        <div class="feat-icon-wrap"><span class="feat-icon">🗑️</span></div>
-        <h3 class="feat-name">I log si auto-distruggono</h3>
-        <p class="feat-desc">Salviamo solo i comandi che mandi al bot. Dopo 90 giorni vengono cancellati automaticamente. Come le tue relazioni, ma piu affidabile.</p>
-      </div>
-
-      <div class="feat-card">
-        <div class="feat-icon-wrap"><span class="feat-icon">💣</span></div>
-        <h3 class="feat-name">Diritto all'oblio istantaneo</h3>
-        <p class="feat-desc">Scrivi <code>/deleteme</code> e cancelliamo ogni traccia di te. Sparisci come se non fossi mai esistito. Un po' come nella vita reale, ma piu veloce.</p>
-      </div>
-
-      <div class="feat-card">
-        <div class="feat-icon-wrap"><span class="feat-icon">📊</span></div>
-        <h3 class="feat-name">I tuoi dati? Guardali</h3>
-        <p class="feat-desc">Scrivi <code>/mydata</code> e ti mostriamo tutto quello che abbiamo su di te. Spoiler: sono quattro stronzate. Non siamo mica Facebook.</p>
-      </div>
-
-      <div class="feat-card">
-        <div class="feat-icon-wrap"><span class="feat-icon">📖</span></div>
-        <h3 class="feat-name">Open source, porco dio</h3>
-        <p class="feat-desc">Il codice e tutto su GitHub. Puoi verificare tu stesso che non facciamo porcherie con i tuoi dati. Trasparenza totale, come le tue bugie.</p>
-      </div>
-
-      <div class="feat-card">
-        <div class="feat-icon-wrap"><span class="feat-icon">🇪🇺</span></div>
-        <h3 class="feat-name">GDPR compliant, stronzi</h3>
-        <p class="feat-desc">Art. 13 (informativa), Art. 15 (accesso), Art. 17 (cancellazione). Li rispettiamo tutti. Perche la legge e l'unica cosa che ci fa piu paura di tua madre.</p>
-      </div>
-    </div>
-
-    <div class="privacy-commands">
-      <p class="privacy-cmd-title">Comandi privacy nel bot:</p>
-      <div class="privacy-cmd-list">
-        <code>/privacy</code> &mdash; Informativa completa
-        <span class="privacy-cmd-sep">&middot;</span>
-        <code>/mydata</code> &mdash; Vedi i tuoi dati
-        <span class="privacy-cmd-sep">&middot;</span>
-        <code>/deleteme</code> &mdash; Cancella tutto
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ═══════════════════════ FINAL CTA ═══════════════════════ -->
-<section class="final-cta">
-  <div class="section-inner">
-    <div class="cta-content">
-      <h2 class="cta-title">Pronto a rovinare<br/>il tuo gruppo?</h2>
-      <p class="cta-desc">Non ti promettiamo che sara un'esperienza piacevole. Ti promettiamo che sara memorabile.</p>
-      <a href="https://t.me/SborrrrBot_bot?startgroup=true" target="_blank" rel="noopener" class="cta-primary cta-big">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.562 8.248l-2.018 9.51c-.148.658-.537.818-1.084.508l-3-2.21-1.447 1.394c-.16.16-.295.295-.605.295l.213-3.053 5.56-5.023c.242-.213-.054-.333-.373-.12L7.116 14.37 4.15 13.45c-.65-.203-.662-.65.136-.963l10.892-4.197c.54-.195 1.016.12.84.958h-.456z"/></svg>
-        <span>FICCALO NEL GRUPPO, ORA</span>
-        <span class="cta-arrow">&rarr;</span>
-      </a>
-      <ul class="cta-reassurance">
-        <li>✓ Gratis per sempre, mica come le app di incontri</li>
-        <li>✓ 10 secondi e sei operativo</li>
-        <li>✓ Si zittisce con <code>zitto sborrbot</code> (se sei un debole)</li>
-      </ul>
-      <p class="cta-chicken">
-        Hai paura? <a href="https://t.me/SborrrrBot_bot" target="_blank" rel="noopener">Provalo in privato prima, cagasotto</a> &rarr;
-      </p>
-    </div>
-  </div>
-</section>
-
-<!-- ═══════════════════════ STICKY MOBILE CTA ═══════════════════════ -->
-<div class="sticky-cta" id="stickyCta" aria-hidden="true">
-  <a href="https://t.me/SborrrrBot_bot?startgroup=true" target="_blank" rel="noopener" class="cta-primary sticky-cta-btn">
-    <span>FICCALO NEL GRUPPO</span>
-    <span class="cta-arrow">&rarr;</span>
-  </a>
-</div>
-
-<!-- ═══════════════════════ FOOTER ═══════════════════════ -->
-<footer class="footer">
-  <div class="section-inner">
-    <div class="footer-inner">
-      <div class="footer-left">
-        <span class="footer-brand">SborrBot</span>
-        <span class="footer-sep">&middot;</span>
-        <span class="footer-copy">Fatto con cattiveria e zero buon gusto</span>
-      </div>
-      <div class="footer-links">
-        <a href="https://t.me/SborrrrBot_bot" target="_blank" rel="noopener">Telegram</a>
-        <a href="https://github.com/amargiovanni/SborrBot" target="_blank" rel="noopener">GitHub</a>
-        <a href="#privacy">Privacy</a>
-        <a href="/dashboard">Dashboard</a>
-      </div>
-    </div>
-    <div class="footer-powered">
-      Powered by Cloudflare Workers &middot; D1 &middot; R2 &middot; Astro
-    </div>
-  </div>
+<footer>
+  <span>SborrBot · fatto con cattiveria</span>
+  <nav>
+    <a href={repo} target="_blank" rel="noopener">GitHub</a>
+    <a href="#privacy">Privacy</a>
+    <a href="/dashboard">Pannello</a>
+  </nav>
 </footer>
 
-<!-- ═══════════════════════ STYLES ═══════════════════════ -->
-<style>
-  @import url('https://fonts.googleapis.com/css2?family=Anton&family=DM+Mono:wght@300;400;500&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap');
+<a class="btn sticky" id="sticky" href={add} target="_blank" rel="noopener">Ficcalo nel gruppo →</a>
 
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-  @media all {
-    :root {
-      --bg: #04060f;
-      --bg-alt: #0a0e1a;
-      --bg-card: #0d1117;
-      --text: #f1f5f9;
-      --text-muted: #94a3b8;
-      --text-faint: #475569;
-      --border: #1e293b;
-      --primary: #3b82f6;
-      --primary-light: #60a5fa;
-      --primary-bg: rgba(37, 99, 235, 0.08);
-      --primary-border: rgba(37, 99, 235, 0.2);
-      --code-bg: #161d2b;
-    }
-  }
-
-  html { scroll-behavior: smooth; }
-
-  body {
-    font-family: 'DM Sans', system-ui, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
-  }
-
-  code {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.82em;
-    background: var(--code-bg);
-    padding: 2px 6px;
-    border-radius: 4px;
-    color: var(--primary-light);
-  }
-
-  .section-inner {
-    max-width: 1120px;
-    margin: 0 auto;
-    padding: 0 1.5rem;
-  }
-
-  /* ─────────────────── NAVBAR ─────────────────── */
-
-  .navbar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 100;
-    padding: 0 1.5rem;
-    transition: background 0.3s, backdrop-filter 0.3s, box-shadow 0.3s;
-  }
-
-  .navbar.scrolled {
-    background: rgba(248, 250, 252, 0.85);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    box-shadow: 0 1px 0 var(--border);
-  }
-
-  @media all {
-    .navbar.scrolled {
-      background: rgba(4, 6, 15, 0.85);
-    }
-  }
-
-  .nav-inner {
-    max-width: 1120px;
-    margin: 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 64px;
-  }
-
-  .nav-logo {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    text-decoration: none;
-    color: var(--text);
-  }
-
-  .nav-avatar {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 2px solid var(--primary-border);
-  }
-
-  .nav-brand {
-    font-family: 'Anton', sans-serif;
-    font-size: 1.2rem;
-    letter-spacing: 0.02em;
-  }
-
-  .nav-links {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-  }
-
-  .nav-link {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    text-decoration: none;
-    font-size: 0.82rem;
-    font-weight: 500;
-    color: var(--text-muted);
-    padding: 0.4rem 0.8rem;
-    border-radius: 8px;
-    transition: color 0.15s, background 0.15s;
-  }
-
-  .nav-link:hover {
-    color: var(--text);
-    background: var(--primary-bg);
-  }
-
-  .nav-btn {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    text-decoration: none;
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: white;
-    background: var(--primary);
-    padding: 0.5rem 1rem;
-    border-radius: 8px;
-    transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
-    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
-  }
-
-  .nav-btn:hover {
-    background: #1d4ed8;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
-  }
-
-  .nav-btn-arrow {
-    transition: transform 0.2s;
-  }
-
-  .nav-btn:hover .nav-btn-arrow {
-    transform: translateX(3px);
-  }
-
-  /* ─────────────────── HERO ─────────────────── */
-
-  .hero {
-    position: relative;
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    background: var(--bg);
-  }
-
-  @media all {
-    .hero { background: #04060f; }
-  }
-
-  .hero-bg {
-    position: absolute;
-    inset: 0;
-    background-image:
-      linear-gradient(rgba(37, 99, 235, 0.04) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(37, 99, 235, 0.04) 1px, transparent 1px);
-    background-size: 44px 44px;
-    animation: gridDrift 25s linear infinite;
-  }
-
-  @media all {
-    .hero-bg {
-      background-image:
-        linear-gradient(rgba(37, 99, 235, 0.055) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(37, 99, 235, 0.055) 1px, transparent 1px);
-    }
-  }
-
-  @keyframes gridDrift {
-    from { background-position: 0 0; }
-    to { background-position: 44px 44px; }
-  }
-
-  .scanlines {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: repeating-linear-gradient(to bottom, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
-    z-index: 1;
-    display: none;
-  }
-
-  @media all {
-    .scanlines {
-      display: block;
-      background: repeating-linear-gradient(to bottom, transparent, transparent 2px, rgba(0,0,0,0.13) 2px, rgba(0,0,0,0.13) 4px);
-    }
-  }
-
-  .particles { position: absolute; inset: 0; pointer-events: none; z-index: 1; display: none; }
-  @media all { .particles { display: block; } }
-
-  .particles span {
-    position: absolute; bottom: -10px; border-radius: 50%; background: #3b82f6; opacity: 0;
-    animation: floatUp var(--dur, 6s) var(--delay, 0s) infinite ease-in;
-    width: var(--sz, 3px); height: var(--sz, 3px);
-  }
-
-  .particles span:nth-child(1)  { left: 4%;  --dur: 7s;   --delay: 0s;   --sz: 2px; background: #60a5fa; }
-  .particles span:nth-child(2)  { left: 11%; --dur: 5.5s; --delay: 1.5s; --sz: 4px; }
-  .particles span:nth-child(3)  { left: 19%; --dur: 8s;   --delay: 0.7s; --sz: 2px; background: #93c5fd; }
-  .particles span:nth-child(4)  { left: 27%; --dur: 6.5s; --delay: 2.2s; --sz: 3px; }
-  .particles span:nth-child(5)  { left: 34%; --dur: 9s;   --delay: 0.3s; --sz: 2px; background: #60a5fa; }
-  .particles span:nth-child(6)  { left: 41%; --dur: 5s;   --delay: 1s;   --sz: 4px; }
-  .particles span:nth-child(7)  { left: 49%; --dur: 7.5s; --delay: 3.2s; --sz: 2px; background: #93c5fd; }
-  .particles span:nth-child(8)  { left: 57%; --dur: 6s;   --delay: 0.6s; --sz: 3px; }
-  .particles span:nth-child(9)  { left: 64%; --dur: 8.5s; --delay: 2s;   --sz: 2px; }
-  .particles span:nth-child(10) { left: 71%; --dur: 5.5s; --delay: 1.8s; --sz: 4px; background: #60a5fa; }
-  .particles span:nth-child(11) { left: 79%; --dur: 7s;   --delay: 0.4s; --sz: 2px; }
-  .particles span:nth-child(12) { left: 87%; --dur: 6s;   --delay: 2.6s; --sz: 3px; background: #93c5fd; }
-  .particles span:nth-child(13) { left: 93%; --dur: 9s;   --delay: 1.2s; --sz: 2px; }
-  .particles span:nth-child(14) { left: 16%; --dur: 6s;   --delay: 4s;   --sz: 3px; background: #1d4ed8; }
-  .particles span:nth-child(15) { left: 47%; --dur: 8s;   --delay: 3.5s; --sz: 2px; background: #60a5fa; }
-  .particles span:nth-child(16) { left: 74%; --dur: 5.5s; --delay: 0.9s; --sz: 4px; }
-
-  @keyframes floatUp {
-    0%   { transform: translateY(0) scale(1); opacity: 0; }
-    8%   { opacity: 0.9; }
-    90%  { opacity: 0.5; }
-    100% { transform: translateY(-105vh) scale(0.4); opacity: 0; }
-  }
-
-  .hero-content {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    padding: 6rem 1.5rem 3rem;
-    max-width: 700px;
-    width: 100%;
-  }
-
-  /* Avatar */
-  .avatar-wrap {
-    position: relative;
-    width: 140px;
-    height: 140px;
-    margin-bottom: 2rem;
-    animation: avatarPop 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
-  }
-
-  @keyframes avatarPop {
-    from { transform: scale(0.4) rotate(-8deg); opacity: 0; }
-    to { transform: scale(1) rotate(0deg); opacity: 1; }
-  }
-
-  .avatar {
-    width: 140px;
-    height: 140px;
-    border-radius: 50%;
-    object-fit: cover;
-    position: relative;
-    z-index: 2;
-    border: 3px solid var(--primary-border);
-    display: block;
-  }
-
-  @media all {
-    .avatar { border-color: rgba(37, 99, 235, 0.7); }
-  }
-
-  .avatar-ring {
-    position: absolute;
-    inset: -8px;
-    border-radius: 50%;
-    border: 2px solid var(--primary-border);
-    animation: ringGlow 2.8s ease-in-out infinite;
-    z-index: 1;
-  }
-
-  @media all {
-    .avatar-ring { border-color: rgba(37, 99, 235, 0.7); }
-  }
-
-  .ring2 {
-    inset: -18px;
-    border-width: 1.5px;
-    animation-delay: 0.9s;
-  }
-
-  @media all {
-    .ring2 { border-color: rgba(37, 99, 235, 0.3); }
-  }
-
-  @keyframes ringGlow {
-    0%, 100% { box-shadow: 0 0 10px rgba(37, 99, 235, 0.15), 0 0 28px rgba(37, 99, 235, 0.08); opacity: 1; }
-    50% { box-shadow: 0 0 22px rgba(37, 99, 235, 0.4), 0 0 55px rgba(37, 99, 235, 0.15); opacity: 0.75; }
-  }
-
-  @media all {
-    @keyframes ringGlow {
-      0%, 100% { box-shadow: 0 0 10px rgba(37, 99, 235, 0.5), 0 0 28px rgba(37, 99, 235, 0.25); opacity: 1; }
-      50% { box-shadow: 0 0 22px rgba(37, 99, 235, 1), 0 0 55px rgba(37, 99, 235, 0.5), 0 0 90px rgba(37, 99, 235, 0.2); opacity: 0.75; }
-    }
-  }
-
-  /* Title */
-  .name-wrap {
-    margin-bottom: 0.6rem;
-    animation: titleRise 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
-  }
-
-  @keyframes titleRise {
-    from { transform: translateY(18px); opacity: 0; }
-    to { transform: translateY(0); opacity: 1; }
-  }
-
-  .bot-name {
-    font-family: 'Anton', sans-serif;
-    font-size: clamp(3.5rem, 8vw, 6rem);
-    color: var(--text);
-    letter-spacing: 0.03em;
-    line-height: 1;
-    position: relative;
-    display: inline-block;
-  }
-
-  .bot-name::before, .bot-name::after {
-    content: attr(data-text);
-    position: absolute;
-    top: 0; left: 0;
-    width: 100%; height: 100%;
-    font-family: inherit; font-size: inherit; letter-spacing: inherit;
-    pointer-events: none;
-    display: none;
-  }
-
-  @media all {
-    .bot-name::before, .bot-name::after { display: block; }
-    .bot-name::before { color: #60a5fa; animation: glitch1 5s infinite; clip-path: inset(0 0 100% 0); }
-    .bot-name::after  { color: #f97316; animation: glitch2 5s infinite; clip-path: inset(100% 0 0 0); }
-  }
-
-  @keyframes glitch1 {
-    0%, 82%, 100% { transform: translate(0); clip-path: inset(0 0 100% 0); opacity: 0; }
-    84% { transform: translate(-5px, 2px); clip-path: inset(5% 0 85% 0); opacity: 1; }
-    86% { transform: translate(4px, -2px); clip-path: inset(30% 0 60% 0); opacity: 1; }
-    88% { transform: translate(-3px, 1px); clip-path: inset(55% 0 35% 0); opacity: 1; }
-    90% { transform: translate(0); clip-path: inset(0 0 100% 0); opacity: 0; }
-  }
-
-  @keyframes glitch2 {
-    0%, 85%, 100% { transform: translate(0); clip-path: inset(100% 0 0 0); opacity: 0; }
-    87% { transform: translate(5px, -2px); clip-path: inset(75% 0 5% 0); opacity: 1; }
-    89% { transform: translate(-4px, 1px); clip-path: inset(55% 0 30% 0); opacity: 1; }
-    91% { transform: translate(0); clip-path: inset(100% 0 0 0); opacity: 0; }
-  }
-
-  .name-underline {
-    height: 2px;
-    background: linear-gradient(90deg, transparent, var(--primary), transparent);
-    border-radius: 2px;
-    animation: underlineExpand 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.45s both;
-    transform-origin: center;
-  }
-
-  @keyframes underlineExpand {
-    from { transform: scaleX(0); opacity: 0; }
-    to { transform: scaleX(1); opacity: 1; }
-  }
-
-  /* Subtitle */
-  .bot-sub {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.9rem;
-    color: var(--primary-light);
-    margin-bottom: 1.5rem;
-    display: flex;
-    align-items: center;
-    gap: 3px;
-    animation: fadeUp 0.5s ease 0.4s both;
-  }
-
-  @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(6px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .cursor-blink {
-    color: var(--primary);
-    font-size: 0.65rem;
-    animation: blink 0.9s step-end infinite;
-  }
-
-  @keyframes blink {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0; }
-  }
-
-  .hero-desc {
-    font-size: 1.05rem;
-    line-height: 1.7;
-    color: var(--text-muted);
-    max-width: 520px;
-    margin-bottom: 2rem;
-    animation: fadeUp 0.5s ease 0.5s both;
-  }
-
-  /* CTAs */
-  .hero-ctas {
-    display: flex;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-    justify-content: center;
-    margin-bottom: 0.9rem;
-    animation: fadeUp 0.5s ease 0.6s both;
-  }
-
-  .cta-microcopy {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.72rem;
-    letter-spacing: 0.04em;
-    color: var(--text-faint);
-    margin-bottom: 2.2rem;
-    animation: fadeUp 0.5s ease 0.7s both;
-  }
-
-  .cta-primary {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.85rem 1.5rem;
-    background: var(--primary);
-    color: white;
-    font-family: 'DM Sans', sans-serif;
-    font-weight: 600;
-    font-size: 0.95rem;
-    text-decoration: none;
-    border-radius: 12px;
-    transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
-    box-shadow: 0 4px 16px rgba(37, 99, 235, 0.32);
-  }
-
-  .cta-primary:hover {
-    background: #1d4ed8;
-    transform: translateY(-2px);
-    box-shadow: 0 6px 24px rgba(37, 99, 235, 0.48);
-  }
-
-  .cta-primary:active { transform: translateY(0); }
-
-  .cta-arrow {
-    transition: transform 0.2s;
-    margin-left: 0.2rem;
-  }
-
-  .cta-primary:hover .cta-arrow { transform: translateX(4px); }
-
-  .cta-secondary {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.85rem 1.5rem;
-    background: var(--primary-bg);
-    border: 1.5px solid var(--primary-border);
-    color: var(--primary-light);
-    font-family: 'DM Sans', sans-serif;
-    font-weight: 600;
-    font-size: 0.95rem;
-    text-decoration: none;
-    border-radius: 12px;
-    transition: background 0.15s, border-color 0.15s, transform 0.1s;
-  }
-
-  .cta-secondary:hover {
-    background: rgba(37, 99, 235, 0.12);
-    border-color: rgba(37, 99, 235, 0.35);
-    transform: translateY(-2px);
-  }
-
-  /* Stats */
-  .hero-stats {
-    display: flex;
-    align-items: center;
-    gap: 1.5rem;
-    animation: fadeUp 0.5s ease 0.85s both;
-  }
-
-  .stat { text-align: center; }
-
-  .stat-num {
-    display: block;
-    font-family: 'Anton', sans-serif;
-    font-size: 1.5rem;
-    color: var(--text);
-    letter-spacing: 0.02em;
-  }
-
-  .stat-label {
-    font-size: 0.7rem;
-    color: var(--text-faint);
-    font-family: 'DM Mono', monospace;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-  }
-
-  .stat-sep {
-    width: 1px;
-    height: 28px;
-    background: var(--border);
-  }
-
-  /* Scroll hint */
-  .scroll-hint {
-    position: absolute;
-    bottom: 2rem;
-    left: 0;
-    right: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.5rem;
-    animation: fadeUp 0.5s ease 1.2s both;
-    z-index: 2;
-  }
-
-  .scroll-text {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.65rem;
-    color: var(--text-faint);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  .scroll-arrow {
-    color: var(--text-faint);
-    animation: bounceDown 2s ease-in-out infinite;
-  }
-
-  @keyframes bounceDown {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(6px); }
-  }
-
-  /* ─────────────────── DEMO CHAT ─────────────────── */
-
-  .demo {
-    padding: 6rem 0;
-    background: var(--bg);
-  }
-
-  .chat-window {
-    max-width: 560px;
-    margin: 0 auto;
-    border-radius: 18px;
-    border: 1px solid var(--border);
-    background: var(--bg-card);
-    overflow: hidden;
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.1);
-  }
-
-  @media all {
-    .chat-window { box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45); }
-  }
-
-  .chat-bar {
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-    padding: 0.8rem 1rem;
-    background: var(--bg-alt);
-    border-bottom: 1px solid var(--border);
-  }
-
-  .chat-avatar {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    object-fit: cover;
-  }
-
-  .chat-bar-info { display: flex; flex-direction: column; }
-
-  .chat-title { font-size: 0.85rem; font-weight: 600; color: var(--text); }
-
-  .chat-members {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.62rem;
-    color: var(--text-faint);
-  }
-
-  .chat-body {
-    padding: 1.25rem 1rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.7rem;
-    min-height: 340px;
-  }
-
-  .msg {
-    position: relative;
-    max-width: 82%;
-    padding: 0.55rem 0.8rem 0.6rem;
-    border-radius: 14px;
-    font-size: 0.82rem;
-    line-height: 1.5;
-    color: var(--text);
-  }
-
-  .msg-author {
-    display: block;
-    font-size: 0.68rem;
-    font-weight: 700;
-    margin-bottom: 2px;
-  }
-
-  .msg-in {
-    align-self: flex-start;
-    background: var(--bg-alt);
-    border: 1px solid var(--border);
-    border-bottom-left-radius: 4px;
-  }
-
-  .msg-in .msg-author { color: var(--primary-light); }
-
-  .msg-bot {
-    align-self: flex-end;
-    background: var(--primary-bg);
-    border: 1px solid var(--primary-border);
-    border-bottom-right-radius: 4px;
-  }
-
-  .msg-bot .msg-author { color: var(--primary); }
-
-  .msg-reaction {
-    position: absolute;
-    bottom: -10px;
-    right: 10px;
-    font-size: 0.75rem;
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 1px 7px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-  }
-
-  .chat-input {
-    padding: 0.75rem 1rem;
-    border-top: 1px solid var(--border);
-    background: var(--bg-alt);
-  }
-
-  .chat-input-hint {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.7rem;
-    color: var(--text-faint);
-  }
-
-  .demo-cta {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.7rem;
-    margin-top: 2.25rem;
-  }
-
-  .demo-cta .cta-primary { display: inline-flex; }
-
-  .demo-cta-sub {
-    font-size: 0.78rem;
-    color: var(--text-faint);
-  }
-
-  /* Staggered reveal of chat messages */
-  .msg-anim { opacity: 0; transform: translateY(10px); transition: opacity 0.45s ease, transform 0.45s ease; }
-  .chat-body.visible .msg-anim { opacity: 1; transform: translateY(0); }
-  .chat-body.visible .msg-anim:nth-child(1) { transition-delay: 0.1s; }
-  .chat-body.visible .msg-anim:nth-child(2) { transition-delay: 0.65s; }
-  .chat-body.visible .msg-anim:nth-child(3) { transition-delay: 1.35s; }
-  .chat-body.visible .msg-anim:nth-child(4) { transition-delay: 1.95s; }
-  .chat-body.visible .msg-anim:nth-child(5) { transition-delay: 2.7s; }
-  .chat-body.visible .msg-anim:nth-child(6) { transition-delay: 3.35s; }
-
-  /* ─────────────────── MID CTA ─────────────────── */
-
-  .mid-cta {
-    padding: 0 0 6rem;
-    background: var(--bg-alt);
-  }
-
-  .mid-cta-card {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1.5rem;
-    flex-wrap: wrap;
-    background: var(--bg-card);
-    border: 1px solid var(--primary-border);
-    border-radius: 16px;
-    padding: 1.5rem 2rem;
-  }
-
-  .mid-cta-text {
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--text);
-  }
-
-  .mid-cta .cta-primary { display: inline-flex; }
-
-  /* ─────────────────── STICKY MOBILE CTA ─────────────────── */
-
-  .sticky-cta {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 90;
-    padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
-    background: rgba(248, 250, 252, 0.9);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border-top: 1px solid var(--border);
-    transform: translateY(110%);
-    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-    display: none;
-  }
-
-  @media all {
-    .sticky-cta { background: rgba(4, 6, 15, 0.88); }
-  }
-
-  .sticky-cta.shown { transform: translateY(0); }
-
-  .sticky-cta-btn { width: 100%; justify-content: center; }
-
-  @media (max-width: 700px) {
-    .sticky-cta { display: block; }
-  }
-
-  /* ─────────────────── FEATURES ─────────────────── */
-
-  .features {
-    padding: 6rem 0;
-    background: var(--bg-alt);
-  }
-
-  .section-header {
-    text-align: center;
-    margin-bottom: 3.5rem;
-  }
-
-  .section-badge {
-    display: inline-block;
-    font-family: 'DM Mono', monospace;
-    font-size: 0.62rem;
-    font-weight: 500;
-    letter-spacing: 0.18em;
-    color: var(--primary);
-    background: var(--primary-bg);
-    border: 1px solid var(--primary-border);
-    border-radius: 4px;
-    padding: 4px 10px;
-    margin-bottom: 1rem;
-  }
-
-  .section-title {
-    font-family: 'Anton', sans-serif;
-    font-size: clamp(2rem, 4vw, 3rem);
-    letter-spacing: 0.02em;
-    color: var(--text);
-    line-height: 1.1;
-    margin-bottom: 0.75rem;
-  }
-
-  .section-desc {
-    font-size: 1rem;
-    color: var(--text-muted);
-    max-width: 500px;
-    margin: 0 auto;
-    line-height: 1.6;
-  }
-
-  .feat-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1rem;
-  }
-
-  .feat-card {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 1.5rem;
-    transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
-  }
-
-  .feat-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.08);
-    border-color: var(--primary-border);
-  }
-
-  @media all {
-    .feat-card:hover {
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
-    }
-  }
-
-  .feat-card-lg {
-    grid-column: span 1;
-  }
-
-  .feat-icon-wrap {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    background: var(--primary-bg);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 1rem;
-    font-size: 1.3rem;
-  }
-
-  .feat-name {
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--text);
-    margin-bottom: 0.5rem;
-  }
-
-  .feat-desc {
-    font-size: 0.82rem;
-    color: var(--text-muted);
-    line-height: 1.6;
-    margin-bottom: 0.75rem;
-  }
-
-  .feat-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-  }
-
-  .feat-tag {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.65rem;
-    color: var(--primary-light);
-    background: var(--primary-bg);
-    border: 1px solid var(--primary-border);
-    padding: 2px 8px;
-    border-radius: 4px;
-  }
-
-  /* ─────────────────── HOW IT WORKS ─────────────────── */
-
-  .how-it-works {
-    padding: 6rem 0;
-    background: var(--bg);
-  }
-
-  .steps {
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 0;
-    max-width: 900px;
-    margin: 0 auto;
-  }
-
-  .step {
-    flex: 1;
-    text-align: center;
-    padding: 0 1.5rem;
-  }
-
-  .step-num {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: var(--primary);
-    color: white;
-    font-family: 'Anton', sans-serif;
-    font-size: 1.3rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 auto 1.25rem;
-    box-shadow: 0 4px 16px rgba(37, 99, 235, 0.3);
-  }
-
-  .step-title {
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--text);
-    margin-bottom: 0.5rem;
-  }
-
-  .step-desc {
-    font-size: 0.82rem;
-    color: var(--text-muted);
-    line-height: 1.6;
-  }
-
-  .step-connector {
-    display: flex;
-    align-items: center;
-    padding-top: 24px;
-  }
-
-  .step-connector span {
-    display: block;
-    width: 40px;
-    height: 2px;
-    background: var(--border);
-    border-radius: 2px;
-  }
-
-  /* ─────────────────── OPEN SOURCE ─────────────────── */
-
-  .opensource {
-    padding: 6rem 0;
-    background: var(--bg-alt);
-  }
-
-  .os-card {
-    display: flex;
-    align-items: center;
-    gap: 3rem;
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 24px;
-    padding: 3rem;
-    overflow: hidden;
-  }
-
-  .os-content {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .os-title {
-    font-family: 'Anton', sans-serif;
-    font-size: clamp(1.8rem, 3.5vw, 2.5rem);
-    letter-spacing: 0.02em;
-    color: var(--text);
-    line-height: 1.1;
-    margin: 0.75rem 0 1rem;
-  }
-
-  .os-desc {
-    font-size: 0.9rem;
-    color: var(--text-muted);
-    line-height: 1.7;
-    margin-bottom: 1.5rem;
-  }
-
-  .os-stack {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-    margin-bottom: 1.75rem;
-  }
-
-  .stack-item {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-size: 0.75rem;
-    font-weight: 500;
-    color: var(--text-muted);
-    background: var(--primary-bg);
-    border: 1px solid var(--primary-border);
-    padding: 0.35rem 0.75rem;
-    border-radius: 8px;
-  }
-
-  .stack-icon {
-    display: flex;
-    align-items: center;
-    color: var(--primary-light);
-    font-family: 'DM Mono', monospace;
-    font-weight: 600;
-    font-size: 0.7rem;
-  }
-
-  .os-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.75rem 1.25rem;
-    background: var(--primary);
-    color: white;
-    font-weight: 600;
-    font-size: 0.88rem;
-    text-decoration: none;
-    border-radius: 10px;
-    transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
-    box-shadow: 0 3px 12px rgba(37, 99, 235, 0.3);
-  }
-
-  .os-btn:hover {
-    background: #1d4ed8;
-    transform: translateY(-2px);
-    box-shadow: 0 5px 20px rgba(37, 99, 235, 0.45);
-  }
-
-  .os-btn-arrow { transition: transform 0.2s; }
-  .os-btn:hover .os-btn-arrow { transform: translateX(4px); }
-
-  /* Code window */
-  .os-visual {
-    flex: 0 0 380px;
-  }
-
-  .code-window {
-    border-radius: 12px;
-    overflow: hidden;
-    border: 1px solid var(--border);
-    background: var(--bg);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.06);
-  }
-
-  @media all {
-    .code-window {
-      background: #0a0e1a;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-    }
-  }
-
-  .code-bar {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 0.75rem 1rem;
-    background: var(--bg-alt);
-    border-bottom: 1px solid var(--border);
-  }
-
-  @media all {
-    .code-bar { background: #0d1117; }
-  }
-
-  .dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-  }
-
-  .dot.red { background: #ef4444; }
-  .dot.yellow { background: #eab308; }
-  .dot.green { background: #22c55e; }
-
-  .code-title {
-    margin-left: 0.5rem;
-    font-family: 'DM Mono', monospace;
-    font-size: 0.7rem;
-    color: var(--text-faint);
-  }
-
-  .code-body {
-    padding: 1.25rem 1rem;
-    font-family: 'DM Mono', monospace;
-    font-size: 0.72rem;
-    line-height: 1.8;
-    overflow-x: auto;
-    color: var(--text-muted);
-  }
-
-  .c-comment { color: #64748b; }
-  .c-keyword { color: #c084fc; }
-  .c-var { color: #60a5fa; }
-  .c-type { color: #34d399; }
-  .c-prop { color: #f472b6; }
-  .c-string { color: #fbbf24; }
-  .c-bool { color: #f87171; }
-  .c-func { color: #60a5fa; }
-
-  /* ─────────────────── PRIVACY ─────────────────── */
-
-  .privacy {
-    padding: 6rem 0;
-    background: var(--bg-alt);
-  }
-
-  .privacy-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1.5rem;
-    margin-top: 3rem;
-  }
-
-  .privacy-commands {
-    margin-top: 3rem;
-    text-align: center;
-    padding: 2rem;
-    border-radius: 16px;
-    border: 1px solid var(--border);
-    background: var(--bg-card);
-  }
-
-  .privacy-cmd-title {
-    font-size: 0.85rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--text-muted);
-    margin-bottom: 0.75rem;
-    font-weight: 600;
-  }
-
-  .privacy-cmd-list {
-    font-size: 1rem;
-    color: var(--text);
-    line-height: 2;
-  }
-
-  .privacy-cmd-list code {
-    background: var(--code-bg);
-    padding: 0.2em 0.5em;
-    border-radius: 6px;
-    font-family: 'DM Mono', monospace;
-    font-size: 0.9em;
-    color: var(--primary-light);
-  }
-
-  .privacy-cmd-sep {
-    margin: 0 0.5rem;
-    color: var(--text-faint);
-  }
-
-  /* ─────────────────── FINAL CTA ─────────────────── */
-
-  .final-cta {
-    padding: 6rem 0;
-    background: var(--bg);
-    text-align: center;
-  }
-
-  .cta-content {
-    max-width: 550px;
-    margin: 0 auto;
-  }
-
-  .cta-title {
-    font-family: 'Anton', sans-serif;
-    font-size: clamp(2rem, 4.5vw, 3.2rem);
-    letter-spacing: 0.02em;
-    color: var(--text);
-    line-height: 1.1;
-    margin-bottom: 1rem;
-  }
-
-  .cta-desc {
-    font-size: 1rem;
-    color: var(--text-muted);
-    line-height: 1.6;
-    margin-bottom: 2rem;
-  }
-
-  .cta-big {
-    font-size: 1.05rem;
-    padding: 1rem 1.75rem;
-    display: inline-flex;
-  }
-
-  .cta-reassurance {
-    list-style: none;
-    margin: 1.5rem auto 0;
-    display: inline-flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.45rem;
-    font-size: 0.82rem;
-    color: var(--text-muted);
-    text-align: left;
-  }
-
-  .cta-chicken {
-    margin-top: 1.75rem;
-    font-size: 0.8rem;
-    color: var(--text-faint);
-  }
-
-  .cta-chicken a {
-    color: var(--primary-light);
-    text-decoration: none;
-    border-bottom: 1px dashed var(--primary-border);
-  }
-
-  .cta-chicken a:hover { border-bottom-style: solid; }
-
-  /* ─────────────────── FOOTER ─────────────────── */
-
-  .footer {
-    padding: 2rem 0;
-    background: var(--bg-alt);
-    border-top: 1px solid var(--border);
-  }
-
-  .footer-inner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 1rem;
-  }
-
-  .footer-left {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.82rem;
-  }
-
-  .footer-brand {
-    font-family: 'Anton', sans-serif;
-    font-size: 1rem;
-    color: var(--text);
-    letter-spacing: 0.02em;
-  }
-
-  .footer-sep { color: var(--text-faint); }
-
-  .footer-copy {
-    color: var(--text-muted);
-    font-size: 0.78rem;
-  }
-
-  .footer-links {
-    display: flex;
-    gap: 1.25rem;
-  }
-
-  .footer-links a {
-    font-size: 0.78rem;
-    color: var(--text-muted);
-    text-decoration: none;
-    transition: color 0.15s;
-  }
-
-  .footer-links a:hover { color: var(--primary-light); }
-
-  .footer-powered {
-    text-align: center;
-    font-family: 'DM Mono', monospace;
-    font-size: 0.62rem;
-    color: var(--text-faint);
-    letter-spacing: 0.05em;
-  }
-
-  /* ─────────────────── RESPONSIVE ─────────────────── */
-
-  @media (max-width: 900px) {
-    .feat-grid, .privacy-grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
-
-    .feat-card-lg {
-      grid-column: span 2;
-    }
-
-    .os-card {
-      flex-direction: column;
-      padding: 2rem;
-    }
-
-    .os-visual {
-      flex: none;
-      width: 100%;
-      max-width: 420px;
-    }
-
-    .steps {
-      flex-direction: column;
-      gap: 1.5rem;
-      align-items: center;
-    }
-
-    .step-connector {
-      padding-top: 0;
-      transform: rotate(90deg);
-    }
-  }
-
-  @media (max-width: 600px) {
-    .feat-grid, .privacy-grid {
-      grid-template-columns: 1fr;
-    }
-
-    .privacy-cmd-list {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-
-    .privacy-cmd-sep {
-      display: none;
-    }
-
-    .feat-card-lg {
-      grid-column: span 1;
-    }
-
-    .os-card {
-      padding: 1.5rem;
-    }
-
-    .hero-ctas {
-      flex-direction: column;
-      align-items: center;
-    }
-
-    .hero-stats {
-      gap: 1rem;
-    }
-
-    .stat-num { font-size: 1.2rem; }
-
-    .footer-inner {
-      flex-direction: column;
-      gap: 1rem;
-      text-align: center;
-    }
-
-    .nav-link span { display: none; }
-    .gh-link { padding: 0.4rem; }
-
-    .scroll-hint { display: none; }
-  }
-
-  @media (max-width: 400px) {
-    .bot-name { font-size: 3rem; }
-    .hero-desc { font-size: 0.92rem; }
-  }
-</style>
-
-<!-- ═══════════════════════ SCRIPTS ═══════════════════════ -->
 <script>
-  // Navbar scroll effect
-  const navbar = document.getElementById('navbar');
-  const onScroll = () => {
-    if (window.scrollY > 50) {
-      navbar?.classList.add('scrolled');
-    } else {
-      navbar?.classList.remove('scrolled');
-    }
-  };
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
+  const answer = document.getElementById('answer')!;
+  const stickers = [...document.querySelectorAll<HTMLButtonElement>('.stickers button')];
+  stickers.forEach((b) => b.addEventListener('click', () => {
+    stickers.forEach((s) => s.classList.toggle('on', s === b));
+    answer.textContent = b.dataset.reply!;
+    navigator.vibrate?.(30);
+  }));
 
-  // Intersection Observer for scroll animations
-  const observerOptions = { threshold: 0.1, rootMargin: '0px 0px -50px 0px' };
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('visible');
-        observer.unobserve(entry.target);
-      }
-    });
-  }, observerOptions);
-
-  document.querySelectorAll('.feat-card, .step, .os-card').forEach(el => {
-    el.classList.add('animate-on-scroll');
-    observer.observe(el);
-  });
-
-  // Chat demo: play the conversation when it scrolls into view
-  const chatBody = document.querySelector('.chat-body');
-  if (chatBody) {
-    const chatObserver = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('visible');
-          chatObserver.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.35 });
-    chatObserver.observe(chatBody);
-  }
-
-  // Sticky mobile CTA: appears once the hero (and its CTA) is out of view
-  const stickyCta = document.getElementById('stickyCta');
-  const hero = document.querySelector('.hero');
-  if (stickyCta && hero) {
-    const heroObserver = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        stickyCta.classList.toggle('shown', !entry.isIntersecting);
-        stickyCta.setAttribute('aria-hidden', String(entry.isIntersecting));
-      });
-    }, { threshold: 0.15 });
-    heroObserver.observe(hero);
-  }
+  // Chat bubbles pop in as they scroll into view; the sticky button follows the hero.
+  const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
+    if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); }
+  }), { threshold: 0.6 });
+  document.querySelectorAll('.msg').forEach((m) => { m.classList.add('wait'); seen.observe(m); });
+  const sticky = document.getElementById('sticky')!;
+  new IntersectionObserver(([e]) => sticky.classList.toggle('shown', !e.isIntersecting && e.boundingClientRect.top < 0))
+    .observe(document.getElementById('prova')!);
 </script>
 
-<style>
-  .animate-on-scroll {
-    opacity: 0;
-    transform: translateY(20px);
-    transition: opacity 0.6s ease, transform 0.6s ease;
+<style is:global>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; background: #141210; }
+  body { font-family: 'Space Grotesk', system-ui, sans-serif; color: #141210; background: #ff3d8b; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, .mark, .btn { font-family: Anton, Impact, sans-serif; font-weight: 400; text-transform: uppercase; }
+  a { color: inherit; text-decoration: none; }
+  button { font-family: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid #3d5bff; outline-offset: 3px; }
+
+  .bar { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; padding: calc(0.6rem + env(safe-area-inset-top)) 1rem 0.6rem; background: #141210; color: #f3ecdb; }
+  .mark { font-size: 1.6rem; letter-spacing: 0.03em; }
+  .mark em { font-style: normal; color: #c8ff3d; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1.2rem; font-size: 1.05rem; letter-spacing: 0.04em; color: #141210; background: #c8ff3d; border: 3px solid #141210; border-radius: 999px; box-shadow: 4px 4px 0 #141210; }
+  .btn:active { transform: translate(4px, 4px); box-shadow: 0 0 0 #141210; }
+  .btn.small { min-height: 40px; font-size: 0.9rem; box-shadow: 3px 3px 0 #ff3d8b; }
+
+  .hero { padding: 0.5rem 1rem 3rem; text-align: center; background: #ff3d8b radial-gradient(rgba(20, 18, 16, 0.22) 1.5px, transparent 2px) 0 0 / 18px 18px; }
+  .title { position: relative; max-width: 700px; margin: 0 auto; }
+  h1 { display: flex; flex-direction: column; align-items: flex-start; width: max-content; margin: 0 auto; font-size: clamp(5.5rem, 33vw, 14rem); line-height: 0.92; padding-top: 0.08em; }
+  h1 .outline { color: #c8ff3d; -webkit-text-stroke: 8px #141210; paint-order: stroke fill; transform: rotate(-4deg); }
+  .mascot { position: absolute; right: 2px; bottom: -6px; width: 29vw; height: 29vw; max-width: 180px; max-height: 180px; object-fit: cover; border-radius: 50%; border: 5px solid #141210; box-shadow: 0 0 0 4px #f3ecdb, 5px 7px 0 4px #141210; transform: rotate(10deg); animation: wobble 4s ease-in-out infinite; }
+  .stamp { position: absolute; left: 30%; bottom: -20px; z-index: 2; padding: 0.35rem 0.6rem; font-family: Anton, Impact, sans-serif; font-size: 0.85rem; line-height: 1.25; background: #ffd60a; border: 3px solid #141210; border-radius: 8px; transform: rotate(-11deg); }
+  @keyframes wobble { 50% { transform: rotate(-6deg) scale(1.06); } }
+  .claim { max-width: 34rem; margin: 2rem auto 1rem; font-size: 1.15rem; font-weight: 700; line-height: 1.4; }
+  mark { padding: 0 0.3em; background: #141210; color: #c8ff3d; }
+
+  @media (min-width: 1000px) {
+    .hero { display: grid; grid-template-columns: 1fr 480px; align-items: center; gap: 4rem; max-width: none; padding: 2rem max(2rem, calc(50vw - 36rem)) 4rem; min-height: calc(100vh - 64px); }
+    h1 { font-size: min(14rem, 19vw); }
   }
 
-  .animate-on-scroll.visible {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  .tapes { position: relative; height: 130px; overflow: hidden; background: #141210; }
+  .tape { position: absolute; left: -5%; width: 110%; padding: 0.55rem 0; border-block: 3px solid #141210; white-space: nowrap; font-family: Anton, Impact, sans-serif; font-size: 1.5rem; }
+  .tape.a { top: 20px; background: #c8ff3d; transform: rotate(-3deg); }
+  .tape.b { top: 62px; background: #ffd60a; transform: rotate(3deg); }
+  .tape div { display: inline-flex; gap: 1.2rem; animation: scroll 18s linear infinite; }
+  .tape.b div { animation-direction: reverse; }
+  @keyframes scroll { to { transform: translateX(-50%); } }
 
-  .feat-card.animate-on-scroll:nth-child(2) { transition-delay: 0.05s; }
-  .feat-card.animate-on-scroll:nth-child(3) { transition-delay: 0.1s; }
-  .feat-card.animate-on-scroll:nth-child(4) { transition-delay: 0.15s; }
-  .feat-card.animate-on-scroll:nth-child(5) { transition-delay: 0.2s; }
-  .feat-card.animate-on-scroll:nth-child(6) { transition-delay: 0.25s; }
-  .feat-card.animate-on-scroll:nth-child(7) { transition-delay: 0.3s; }
-  .feat-card.animate-on-scroll:nth-child(8) { transition-delay: 0.35s; }
-  .feat-card.animate-on-scroll:nth-child(9) { transition-delay: 0.4s; }
-  .feat-card.animate-on-scroll:nth-child(10) { transition-delay: 0.45s; }
+  .block { padding: 3.5rem 1rem; max-width: 1000px; margin: 0 auto; }
+  .block h2, .end h2 { font-size: clamp(3rem, 15vw, 6rem); line-height: 1.02; margin-bottom: 1.2rem; }
+  main { background: #f3ecdb; }
+  .hint { margin: -0.6rem 0 1.2rem; font-weight: 700; }
 
-  /* ── Neon layer ── */
-  :root { color-scheme: dark; --neon: linear-gradient(100deg, #ff2e97 0%, #7c5cff 55%, #22d3ee 100%); }
-  .cta-primary {
-    background: var(--neon); background-size: 180% 100%; min-height: 52px; border: 0;
-    box-shadow: 0 0 28px rgba(255, 46, 151, 0.4), 0 8px 30px rgba(124, 92, 255, 0.35);
-    animation: neon-slide 6s ease-in-out infinite alternate;
+  .phone { max-width: 440px; margin: 0 auto; padding: 0 0.8rem 1rem; display: flex; flex-direction: column; gap: 0.6rem; background: #9db1ff; border: 5px solid #141210; border-radius: 36px; box-shadow: 10px 10px 0 #141210; overflow: hidden; }
+  .phone-head { margin: 0 -0.8rem 0.4rem; padding: 0.9rem; text-align: center; font-weight: 700; color: #f3ecdb; background: #141210; }
+  .msg { align-self: flex-start; max-width: 85%; padding: 0.6rem 0.85rem; background: #fff; border: 3px solid #141210; border-radius: 18px 18px 18px 4px; font-weight: 500; line-height: 1.35; transition: transform 0.35s cubic-bezier(0.2, 1.8, 0.4, 1), opacity 0.2s; }
+  .msg b { display: block; font-size: 0.75rem; color: #3d5bff; }
+  .msg.bot { align-self: flex-end; background: #c8ff3d; border-radius: 18px 18px 4px 18px; }
+  .msg.bot b { color: #141210; }
+  .msg.wait:not(.in) { opacity: 0; transform: translateY(20px) scale(0.6); }
+
+  .deck-wrap h2, .deck-wrap .hint { padding: 0; }
+  .deck { display: flex; gap: 1rem; margin: 0 -1rem; padding: 0.5rem 1rem 1.5rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .card { flex: 0 0 min(78vw, 300px); scroll-snap-align: center; display: flex; flex-direction: column; gap: 0.6rem; min-height: 340px; padding: 1.25rem; border: 4px solid #141210; border-radius: 24px; box-shadow: 7px 7px 0 #141210; }
+  .card:nth-child(odd) { transform: rotate(-1.5deg); }
+  .card:nth-child(even) { transform: rotate(1.5deg); }
+  .card .icon { font-size: 4.5rem; line-height: 1.1; }
+  .card h3 { font-size: 2.2rem; line-height: 1.1; }
+  .card p { font-weight: 500; line-height: 1.45; }
+  .card code { margin-top: auto; padding: 0.6rem 0.8rem; font-size: 0.95rem; font-weight: 700; color: #c8ff3d; background: #141210; border-radius: 10px; }
+  .pink { background: #ff3d8b; } .acid { background: #c8ff3d; } .blue { background: #9db1ff; } .sun { background: #ffd60a; } .orange { background: #ff7a1a; }
+
+  .stickers { display: flex; flex-wrap: wrap; gap: 0.7rem; }
+  .stickers button { min-height: 52px; padding: 0 1.1rem; font-family: Anton, Impact, sans-serif; font-size: 1.35rem; text-transform: uppercase; background: #fff; border: 3px solid #141210; border-radius: 14px; box-shadow: 4px 4px 0 #141210; cursor: pointer; }
+  .stickers button:nth-child(3n) { transform: rotate(-3deg); }
+  .stickers button:nth-child(3n+1) { transform: rotate(2deg); }
+  .stickers button.on { background: #ff3d8b; box-shadow: 0 0 0 #141210; translate: 4px 4px; }
+  .answer { margin-top: 1.5rem; min-height: 7rem; display: grid; place-items: center; padding: 1.2rem; text-align: center; font-size: 1.3rem; font-weight: 700; color: #f3ecdb; background: #141210; border-radius: 22px 22px 22px 4px; }
+
+  .numbers { display: grid; grid-template-columns: repeat(3, 1fr); background: #c8ff3d; border-block: 4px solid #141210; text-align: center; }
+  .numbers p { padding: 1.4rem 0.3rem; font-weight: 700; }
+  .numbers p + p { border-left: 4px solid #141210; }
+  .numbers b { display: block; font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: clamp(2.4rem, 11vw, 5rem); line-height: 1.15; }
+
+  details { margin-bottom: 0.7rem; background: #fff; border: 3px solid #141210; border-radius: 16px; box-shadow: 4px 4px 0 #141210; }
+  summary { min-height: 54px; padding: 0.9rem 1rem; font-weight: 700; cursor: pointer; }
+  details p { padding: 0 1rem 1rem; line-height: 1.5; }
+
+  .end { padding: 4rem 1rem 5rem; text-align: center; color: #f3ecdb; background: #3d5bff; border-top: 4px solid #141210; }
+  .end p { margin-bottom: 1.8rem; font-weight: 700; }
+  .btn.huge { min-height: 76px; width: min(100%, 420px); font-size: 2rem; }
+
+  footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1rem; padding: 1.2rem 1rem calc(6rem + env(safe-area-inset-bottom)); color: #f3ecdb; background: #141210; font-weight: 500; }
+  footer nav { display: flex; gap: 1.2rem; }
+  footer a { display: inline-flex; min-height: 44px; align-items: center; text-decoration: underline; }
+
+  .btn.sticky { display: none; }
+  @media (max-width: 700px) {
+    .btn.sticky { display: flex; position: fixed; z-index: 30; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); translate: 0 160%; transition: translate 0.25s; }
+    .btn.sticky.shown { translate: 0 0; }
   }
-  .cta-primary:active { transform: scale(0.97); }
-  .bot-name, .section-title, .cta-title {
-    background: var(--neon); -webkit-background-clip: text; background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-  .feat-card:hover { border-color: #7c5cff; box-shadow: 0 0 30px rgba(124, 92, 255, 0.25); }
-  .nav-inner .nav-links a { min-height: 44px; display: inline-flex; align-items: center; }
-  @keyframes neon-slide { to { background-position: 100% 0; } }
-  @media (max-width: 600px) {
-    .section-inner { padding: 0 1rem; }
-    .hero-ctas, .hero-ctas a, .demo-cta .cta-primary, .mid-cta .cta-primary, .cta-big { width: 100%; justify-content: center; }
-    .navbar { padding: 0 1rem; }
-    body { padding-bottom: env(safe-area-inset-bottom); }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation: none !important; transition: none !important; }
-    .msg-anim, .animate-on-scroll { opacity: 1 !important; transform: none !important; }
-  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .msg.wait { opacity: 1 !important; transform: none !important; } }
 </style>
-
 </body>
 </html>

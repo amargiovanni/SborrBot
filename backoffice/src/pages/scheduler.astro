@@ -42,23 +42,23 @@ function formatSchedule(msg: any) {
     </div>
 
     <!-- Stats -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6 border-l-4 border-l-brand-500">
+    <div class="grid grid-cols-3 gap-3">
+      <div class="panel p-5 md:p-6">
         <div class="text-2xl font-bold text-gray-800 dark:text-white/90">{messages.length}</div>
         <div class="text-gray-500 dark:text-gray-400 text-theme-xs mt-1">Messaggi totali</div>
       </div>
-      <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6 border-l-4 border-l-success-500">
+      <div class="panel p-5 md:p-6">
         <div class="text-2xl font-bold text-gray-800 dark:text-white/90">{messages.filter((m: any) => m.is_active).length}</div>
         <div class="text-gray-500 dark:text-gray-400 text-theme-xs mt-1">Attivi</div>
       </div>
-      <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6 border-l-4 border-l-violet-500">
+      <div class="panel p-5 md:p-6">
         <div class="text-2xl font-bold text-gray-800 dark:text-white/90">{messages.filter((m: any) => m.schedule_type !== 'once').length}</div>
         <div class="text-gray-500 dark:text-gray-400 text-theme-xs mt-1">Ricorrenti</div>
       </div>
     </div>
 
     <!-- Table -->
-    <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white px-4 pb-3 pt-4 dark:border-gray-800 dark:bg-white/[0.03] sm:px-6">
+    <div class="panel overflow-hidden px-4 pb-3 pt-4 sm:px-6">
       <div class="flex flex-col gap-2 mb-4 sm:flex-row sm:items-center sm:justify-between">
         <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">
           Messaggi Programmati
@@ -157,7 +157,7 @@ function formatSchedule(msg: any) {
 
   <!-- Modal -->
   <div id="modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-sm">
-    <div class="rounded-2xl border border-gray-200 bg-white shadow-theme-xl dark:border-gray-800 dark:bg-gray-900 w-full max-w-lg mx-4 p-5 md:p-6">
+    <div class="panel w-full max-w-lg mx-4 p-5 md:p-6">
       <h2 id="modal-title" class="text-lg font-semibold text-gray-800 dark:text-white/90 mb-5">Nuovo Messaggio Schedulato</h2>
       <form id="scheduler-form" class="space-y-4">
         <input type="hidden" id="form-id" />

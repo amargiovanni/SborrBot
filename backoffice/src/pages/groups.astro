@@ -39,23 +39,23 @@ function formatDate(dateStr: string | null) {
     </div>
 
     <!-- Stat cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] border-l-4 border-l-success-500">
+    <div class="grid grid-cols-3 gap-3">
+      <div class="panel p-5">
         <div class="text-2xl font-bold text-gray-800 dark:text-white/90">{stats.active}</div>
         <div class="text-gray-500 dark:text-gray-400 text-theme-xs mt-1">Gruppi attivi</div>
       </div>
-      <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] border-l-4 border-l-warning-500">
+      <div class="panel p-5">
         <div class="text-2xl font-bold text-gray-800 dark:text-white/90">{stats.paused}</div>
         <div class="text-gray-500 dark:text-gray-400 text-theme-xs mt-1">In pausa</div>
       </div>
-      <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] border-l-4 border-l-error-500">
+      <div class="panel p-5">
         <div class="text-2xl font-bold text-gray-800 dark:text-white/90">{stats.banned}</div>
         <div class="text-gray-500 dark:text-gray-400 text-theme-xs mt-1">Bannati</div>
       </div>
     </div>
 
     <!-- Table -->
-    <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white px-4 pb-3 pt-4 dark:border-gray-800 dark:bg-white/[0.03] sm:px-6">
+    <div class="panel overflow-hidden px-4 pb-3 pt-4 sm:px-6">
       <table class="w-full">
         <thead>
           <tr class="border-y border-gray-100 dark:border-gray-800">

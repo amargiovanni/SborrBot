@@ -5,7 +5,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        outfit: ['Outfit', 'sans-serif'],
+        outfit: ['"Space Grotesk"', 'sans-serif'],
+        poster: ['Anton', 'Impact', 'sans-serif'],
       },
       gridTemplateColumns: {
         '24': 'repeat(24, minmax(0, 1fr))',
@@ -93,21 +94,12 @@ export default {
           900: '#7a2e0e',
           950: '#4e1d09',
         },
-        // Override gray with TailAdmin tones
+        // Warm paper-and-ink neutrals
         gray: {
-          25: '#fcfcfd',
-          50: '#f9fafb',
-          100: '#f2f4f7',
-          200: '#e4e7ec',
-          300: '#d0d5dd',
-          400: '#98a2b3',
-          500: '#667085',
-          600: '#475467',
-          700: '#344054',
-          800: '#1d2939',
-          900: '#101828',
-          950: '#0c111d',
+          25: '#fbf8f0', 50: '#f6f1e4', 100: '#ece5d3', 200: '#d9d0ba', 300: '#b9af98', 400: '#7d7464',
+          500: '#5d5548', 600: '#474035', 700: '#332e26', 800: '#221f1a', 900: '#141210', 950: '#0b0a09',
         },
+        ink: '#141210', paper: '#f3ecdb', hot: '#ff3d8b', acid: '#c8ff3d', zap: '#3d5bff', sun: '#ffd60a', flame: '#ff7a1a',
       },
       boxShadow: {
         'theme-xs': '0px 1px 2px 0px rgba(16, 24, 40, 0.05)',

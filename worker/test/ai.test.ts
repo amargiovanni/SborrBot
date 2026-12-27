@@ -13,6 +13,7 @@ const update = (text: string, extra: Record<string, unknown> = {}) => ({
 });
 
 beforeEach(async () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0.99); // no uninvited replies here
   run.mockReset().mockResolvedValue({ choices: [{ message: { content: 'Ma vaffanculo, Ugo.' } }] });
   await env.DB.batch([
     env.DB.prepare('DELETE FROM command_logs'),

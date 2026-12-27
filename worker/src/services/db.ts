@@ -228,7 +228,7 @@ export async function claimScheduledMessage(db: D1Database, id: number, deactiva
 
 // --- Panel settings ---
 
-export async function getBotSettings(db: D1Database): Promise<{ photos: boolean; audio: boolean; ai: boolean; perMinute: number; tgTime: string; chimeHours: number; imagesPerDay: number }> {
+export async function getBotSettings(db: D1Database): Promise<{ photos: boolean; audio: boolean; ai: boolean; perMinute: number; tgTime: string; chimeHours: number; imagesPerDay: number; tgMinMessages: number }> {
   const { results } = await db.prepare('SELECT key, value FROM bot_config').all<{ key: string; value: string }>();
   const config = new Map(results.map((r) => [r.key, r.value]));
   const tgTime = config.get('tg_time') ?? '';
@@ -241,6 +241,7 @@ export async function getBotSettings(db: D1Database): Promise<{ photos: boolean;
     tgTime: /^([01]\d|2[0-3]):[0-5]\d$/.test(tgTime) ? tgTime : '20:00', // Italian time
     chimeHours: hours >= 0 ? hours : 2,
     imagesPerDay: Number(config.get('images_per_day')) || 0,
+    tgMinMessages: Math.max(3, Number(config.get('tg_min_messages')) || 5), // fewer than 3 is no news
   };
 }
 

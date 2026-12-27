@@ -7,7 +7,6 @@ import { romeTime } from '../utils/time';
 
 // The evening edition goes out from the time set in the panel, only to chats
 // that said enough to make news.
-export const TG_MIN_MESSAGES = 15;
 // Few per cron run: every edition is a model call plus a Telegram call.
 const TG_PER_RUN = 3;
 
@@ -42,7 +41,7 @@ export async function processNewscasts(env: Env, now = new Date()): Promise<void
   const settings = await getBotSettings(env.DB);
   if (!settings.ai || time < settings.tgTime) return;
   const api = new TelegramApi(env.BOT_TOKEN);
-  for (const chatId of await claimNewscasts(env.DB, date, TG_MIN_MESSAGES, TG_PER_RUN)) {
+  for (const chatId of await claimNewscasts(env.DB, date, settings.tgMinMessages, TG_PER_RUN)) {
     await sendNewscast(env, api, chatId).catch((e) => console.error('Newscast failed:', e));
   }
 }

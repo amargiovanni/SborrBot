@@ -83,7 +83,7 @@ describe('newscast', () => {
   it('goes on air once in the evening, only with enough to say', async () => {
     await enable('tg_enabled');
     const say = () => env.DB.prepare("INSERT INTO group_messages (telegram_chat_id, telegram_user_id, name, text) VALUES ('-55','7','Ugo','cazzate')").run();
-    for (let i = 0; i < 14; i++) await say();
+    for (let i = 0; i < 4; i++) await say();
     const evening = new Date('2026-12-27T19:05:00Z'); // 20:05 in Italy
     await processNewscasts(withAi(), evening);
     expect(run).not.toHaveBeenCalled();

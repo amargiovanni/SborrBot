@@ -1,3 +1,4 @@
+import { romeTime } from '../utils/time';
 export async function getRandomTextResponse(db: D1Database, categorySlug: string): Promise<string | null> {
   const result = await db
     .prepare(
@@ -178,40 +179,31 @@ interface ScheduledMessage {
   day_of_week: number | null;
 }
 
-export async function getDueScheduledMessages(db: D1Database): Promise<ScheduledMessage[]> {
-  const now = new Date();
-  const currentTime = now.toISOString().slice(11, 16); // HH:MM
-  const currentDay = now.getUTCDay(); // 0-6
-  const nowISO = now.toISOString().slice(0, 16); // YYYY-MM-DDTHH:MM
+// scheduled_at, day_of_week and last_sent_at are all Italian time (utils/time.ts).
+export async function getDueScheduledMessages(db: D1Database, now = new Date()): Promise<ScheduledMessage[]> {
+  const current = romeTime(now);
+  const previous = romeTime(new Date(now.getTime() - 60_000));
+  // Recurring messages match the current minute. When the clock jumps forward
+  // the skipped hour matches too, so a 02:30 message is not lost that night.
+  const after = previous.date === current.date ? previous.time : current.time;
+  const inMinute = '(scheduled_at = ?1 OR (scheduled_at > ?2 AND scheduled_at < ?1))';
+  const notToday = '(last_sent_at IS NULL OR DATE(last_sent_at) < ?3)';
 
   // Once: scheduled_at <= now and not yet sent
   const once = await db.prepare(
     `SELECT * FROM scheduled_messages
      WHERE is_active = 1 AND schedule_type = 'once'
      AND scheduled_at <= ? AND last_sent_at IS NULL`
-  ).bind(nowISO).all<ScheduledMessage>();
+  ).bind(`${current.date}T${current.time}`).all<ScheduledMessage>();
 
-  // Daily: current HH:MM matches and not sent today
-  const daily = await db.prepare(
+  const recurring = await db.prepare(
     `SELECT * FROM scheduled_messages
-     WHERE is_active = 1 AND schedule_type = 'daily'
-     AND scheduled_at = ?
-     AND (last_sent_at IS NULL OR DATE(last_sent_at) < DATE('now'))`
-  ).bind(currentTime).all<ScheduledMessage>();
+     WHERE is_active = 1
+     AND (schedule_type = 'daily' OR (schedule_type = 'weekly' AND day_of_week = ?4))
+     AND ${inMinute} AND ${notToday}`
+  ).bind(current.time, after, current.date, current.day).all<ScheduledMessage>();
 
-  // Weekly: current day + HH:MM matches and not sent this week-day
-  const weekly = await db.prepare(
-    `SELECT * FROM scheduled_messages
-     WHERE is_active = 1 AND schedule_type = 'weekly'
-     AND day_of_week = ? AND scheduled_at = ?
-     AND (last_sent_at IS NULL OR DATE(last_sent_at) < DATE('now'))`
-  ).bind(currentDay, currentTime).all<ScheduledMessage>();
-
-  return [
-    ...(once.results ?? []),
-    ...(daily.results ?? []),
-    ...(weekly.results ?? []),
-  ];
+  return [...(once.results ?? []), ...(recurring.results ?? [])];
 }
 
 // Atomically claims a due scheduled message so overlapping cron isolates that
@@ -219,14 +211,15 @@ export async function getDueScheduledMessages(db: D1Database): Promise<Scheduled
 // actually matches a row (last_sent_at still NULL, or last sent before today)
 // owns the send. The WHERE clause mirrors getDueScheduledMessages' "not sent
 // yet" condition, so a claim can only ever succeed once per due window.
-export async function claimScheduledMessage(db: D1Database, id: number, deactivate: boolean): Promise<boolean> {
-  const result = deactivate
-    ? await db.prepare(
-        "UPDATE scheduled_messages SET last_sent_at = datetime('now'), is_active = 0 WHERE id = ? AND (last_sent_at IS NULL OR DATE(last_sent_at) < DATE('now'))"
-      ).bind(id).run()
-    : await db.prepare(
-        "UPDATE scheduled_messages SET last_sent_at = datetime('now') WHERE id = ? AND (last_sent_at IS NULL OR DATE(last_sent_at) < DATE('now'))"
-      ).bind(id).run();
+export async function claimScheduledMessage(db: D1Database, id: number, deactivate: boolean, now = new Date()): Promise<boolean> {
+  const { date, time } = romeTime(now);
+  const result = await db
+    .prepare(
+      `UPDATE scheduled_messages SET last_sent_at = ?1${deactivate ? ', is_active = 0' : ''}
+       WHERE id = ?2 AND (last_sent_at IS NULL OR DATE(last_sent_at) < ?3)`
+    )
+    .bind(`${date} ${time}`, id, date)
+    .run();
   return result.meta.changes === 1;
 }
 

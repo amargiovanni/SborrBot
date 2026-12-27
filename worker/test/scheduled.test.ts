@@ -3,6 +3,8 @@ import { createScheduledController, createExecutionContext, waitOnExecutionConte
 import { describe, it, expect, beforeEach } from 'vitest';
 import { reply } from './fetch-mock';
 import worker, { processScheduledMessages } from '../src/index';
+import { getDueScheduledMessages } from '../src/services/db';
+import { romeTime } from '../src/utils/time';
 
 
 beforeEach(async () => {
@@ -11,7 +13,7 @@ beforeEach(async () => {
 });
 
 function currentHHMM(): string {
-  return new Date().toISOString().slice(11, 16);
+  return romeTime(new Date()).time;
 }
 
 describe('scheduled()', () => {
@@ -77,5 +79,45 @@ describe('scheduled()', () => {
 
     const secondSent = await processScheduledMessages(env);
     expect(secondSent).toBe(0);
+  });
+});
+
+describe('orari italiani', () => {
+  async function add(type: string, at: string, day: number | null = null) {
+    await env.DB.prepare('INSERT INTO scheduled_messages (message_text, schedule_type, scheduled_at, day_of_week) VALUES (?, ?, ?, ?)')
+      .bind('x', type, at, day)
+      .run();
+  }
+  const due = async (utc: string) => (await getDueScheduledMessages(env.DB, new Date(utc))).length;
+
+  it('segue l’ora solare e l’ora legale', async () => {
+    await add('daily', '08:15');
+    expect(await due('2026-12-27T07:15:00Z')).toBe(1);
+    expect(await due('2027-07-01T06:15:00Z')).toBe(1);
+    expect(await due('2027-07-01T07:15:00Z')).toBe(0);
+  });
+
+  it('usa il giorno della settimana italiano, anche a cavallo di mezzanotte', async () => {
+    await add('weekly', '00:30', 1); // lunedì
+    expect(await due('2026-12-27T23:30:00Z')).toBe(1);
+  });
+
+  it('confronta i messaggi una tantum con l’ora italiana', async () => {
+    await add('once', '2026-12-27T09:00');
+    expect(await due('2026-12-27T07:59:00Z')).toBe(0);
+    expect(await due('2026-12-27T08:00:00Z')).toBe(1);
+  });
+
+  it('non perde l’ora saltata quando scatta l’ora legale', async () => {
+    await add('daily', '02:30');
+    // 28/03/2027: dalle 01:59 si passa alle 03:00.
+    expect(await due('2027-03-28T01:00:00Z')).toBe(1);
+  });
+
+  it('non manda due volte nell’ora ripetuta d’autunno', async () => {
+    await add('daily', '02:30');
+    const first = new Date('2027-10-31T00:30:00Z');
+    expect(await processScheduledMessages(env, first)).toBe(0);
+    expect(await due('2027-10-31T01:30:00Z')).toBe(0);
   });
 });

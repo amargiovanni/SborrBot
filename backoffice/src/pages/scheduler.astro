@@ -202,7 +202,7 @@ function formatSchedule(msg: any) {
         </div>
 
         <div id="datetime-field">
-          <label class="block text-theme-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5" id="schedule-label">Data e ora</label>
+          <label class="block text-theme-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5" id="schedule-label">Data e ora (Italia)</label>
           <input type="datetime-local" id="form-datetime" class="w-full input-field" />
           <input type="time" id="form-time" class="hidden w-full input-field" />
         </div>
@@ -269,7 +269,7 @@ function formatSchedule(msg: any) {
       dayField.classList.toggle('hidden', !isWeekly);
       formDatetime.classList.toggle('hidden', !isOnce);
       formTime.classList.toggle('hidden', isOnce);
-      scheduleLabel.textContent = isOnce ? 'Data e ora' : 'Orario (UTC)';
+      scheduleLabel.textContent = isOnce ? 'Data e ora (Italia)' : 'Orario (Italia)';
     }
 
     formType.addEventListener('change', updateTypeFields);

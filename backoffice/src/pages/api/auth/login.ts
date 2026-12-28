@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import type { APIRoute } from 'astro';
-import { generateSessionToken, createSession, constantTimeEqual } from '../../../lib/auth';
+import { startSession, constantTimeEqual } from '../../../lib/auth';
+import { hasPasskeys, useRecoveryCode } from '../../../lib/passkeys';
 
 const fail = (error: string, status: number) => Response.json({ error }, { status });
 
@@ -33,16 +34,15 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   const passwordMatch = await constantTimeEqual(password, env.ADMIN_PASSWORD);
   if (!usernameMatch || !passwordMatch) return fail('Credenziali non valide', 401);
 
-  const token = generateSessionToken();
-  await createSession(env.DB, token);
-
-  cookies.set('session', token, {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'strict',
-    path: '/',
-    maxAge: 60 * 60 * 24, // 24h
-  });
+  // With a passkey registered the password alone opens nothing.
+  if (!(await hasPasskeys(env.DB))) {
+    await startSession(env.DB, cookies, 'enroll');
+  } else {
+    const code = formData.get('recovery_code')?.toString() ?? '';
+    if (!code) return fail('Ora si entra con la passkey', 403);
+    if (!(await useRecoveryCode(env.DB, code))) return fail('Credenziali non valide', 401);
+    await startSession(env.DB, cookies, 'recovery');
+  }
 
   return Response.json({ success: true });
 };

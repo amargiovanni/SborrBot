@@ -12,6 +12,8 @@
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.11",
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.1",
     "astro": "^7.5.3"
   },
   "devDependencies": {

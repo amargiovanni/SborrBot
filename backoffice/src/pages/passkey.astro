@@ -1,0 +1,146 @@
+---
+import { env } from 'cloudflare:workers';
+import Layout from '../layouts/Layout.astro';
+import { countRecoveryCodes, listPasskeys } from '../lib/passkeys';
+import { canChangePasskeys } from '../lib/passkey-guard';
+
+const session = Astro.locals.session;
+const full = session?.scope === 'full';
+const passkeys = await listPasskeys(env.DB);
+const codesLeft = await countRecoveryCodes(env.DB);
+const canChange = canChangePasskeys(session);
+const when = (value: string | null) =>
+  value ? new Date(`${value.replace(' ', 'T')}Z`).toLocaleDateString('it-IT', { timeZone: 'Europe/Rome' }) : 'mai';
+---
+
+<Layout title="Passkey" showSidebar={full}>
+  <div class:list={['space-y-6', !full && 'mx-auto max-w-md px-4 py-8']}>
+    <div>
+      <h1 class="text-2xl font-semibold">Passkey</h1>
+      <p class="mt-1">
+        {full
+          ? 'Si entra col volto, col dito o col PIN del dispositivo. Niente password da farsi fottere.'
+          : 'Prima di entrare registra una passkey. Da quel momento la password da sola non apre più niente.'}
+      </p>
+    </div>
+
+    <div id="codes" class="panel p-5 space-y-3" hidden>
+      <h2 class="text-lg font-semibold">Codici di recupero: salvali adesso</h2>
+      <p>Si vedono solo questa volta. Ognuno vale una volta, insieme alla password, se perdi le passkey.</p>
+      <ul id="codes-list" class="grid grid-cols-2 gap-2 font-mono"></ul>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" id="codes-copy" class="btn-secondary">Copia</button>
+        <a href="/dashboard" class="btn-primary">Li ho salvati, entra</a>
+      </div>
+    </div>
+
+    {passkeys.length === 1 && (
+      <div class="panel p-4 font-semibold">⚠️ Hai una sola passkey. Aggiungine un'altra su un secondo dispositivo.</div>
+    )}
+
+    {full && passkeys.length > 0 && (
+      <div class="panel p-5 space-y-3">
+        {passkeys.map((p) => (
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-semibold">{p.name}</div>
+              <div class="text-sm">Creata il {when(p.created_at)}, ultimo uso: {when(p.last_used_at)}</div>
+            </div>
+            {canChange && passkeys.length > 1 && (
+              <button type="button" class="btn-danger" data-remove={p.id} data-name={p.name}>Togli</button>
+            )}
+          </div>
+        ))}
+      </div>
+    )}
+
+    {canChange ? (
+      <div class="panel p-5 space-y-3">
+        <label for="name" class="block font-semibold">Nome del dispositivo</label>
+        <input id="name" class="input-field w-full" maxlength="40" placeholder="iPhone, Mac…" />
+        <button type="button" id="add" class="btn-primary w-full py-3">
+          {passkeys.length ? 'Aggiungi una passkey' : 'Registra la passkey'}
+        </button>
+      </div>
+    ) : (
+      <div class="panel p-4">Per aggiungere o togliere passkey esci e rientra: si può nei primi 10 minuti.</div>
+    )}
+
+    <div id="error" class="panel p-4 font-semibold" role="alert" hidden></div>
+
+    {full && canChange && (
+      <div class="panel p-5 space-y-3">
+        <p>Codici di recupero rimasti: <strong>{codesLeft}</strong></p>
+        <button type="button" id="new-codes" class="btn-secondary">Genera codici nuovi</button>
+      </div>
+    )}
+
+    {!full && (
+      <form action="/api/auth/logout" method="POST">
+        <button type="submit" class="chip-btn">Esci</button>
+      </form>
+    )}
+  </div>
+
+  <script>
+    import { startRegistration } from '@simplewebauthn/browser';
+
+    const error = document.getElementById('error')!;
+    const show = (message: string) => { error.textContent = message; error.hidden = false; };
+
+    async function call(url: string, method = 'POST', body?: unknown): Promise<any> {
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(data.error || 'Qualcosa è andato storto');
+      return data;
+    }
+
+    function showCodes(codes: string[]) {
+      const list = document.getElementById('codes-list')!;
+      list.replaceChildren(...codes.map((code) => Object.assign(document.createElement('li'), { textContent: code })));
+      document.getElementById('codes')!.hidden = false;
+      document.getElementById('codes')!.scrollIntoView();
+      document.getElementById('codes-copy')!.onclick = () => navigator.clipboard.writeText(codes.join('\n'));
+    }
+
+    document.getElementById('add')?.addEventListener('click', async (event) => {
+      const button = event.currentTarget as HTMLButtonElement;
+      button.disabled = true;
+      error.hidden = true;
+      try {
+        const optionsJSON = await call('/api/passkeys/options');
+        const response = await startRegistration({ optionsJSON });
+        const name = (document.getElementById('name') as HTMLInputElement).value;
+        const { codes } = await call('/api/passkeys', 'POST', { response, name });
+        if (codes) showCodes(codes);
+        else location.reload();
+      } catch (e) {
+        const name = (e as Error).name;
+        show(name === 'NotAllowedError' ? 'Annullato o scaduto, riprova'
+          : name === 'InvalidStateError' ? 'Questo dispositivo ha già una passkey'
+          : (e as Error).message);
+        button.disabled = false;
+      }
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-remove]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        if (!confirm(`Tolgo la passkey "${button.dataset.name}"?`)) return;
+        try {
+          await call('/api/passkeys', 'DELETE', { id: button.dataset.remove });
+          location.reload();
+        } catch (e) { show((e as Error).message); }
+      });
+    });
+
+    document.getElementById('new-codes')?.addEventListener('click', async () => {
+      if (!confirm('I codici vecchi smettono di funzionare. Procedo?')) return;
+      try { showCodes((await call('/api/passkeys/recovery-codes')).codes); }
+      catch (e) { show((e as Error).message); }
+    });
+  </script>
+</Layout>

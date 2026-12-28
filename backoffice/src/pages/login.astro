@@ -1,7 +1,12 @@
 ---
 import { env } from 'cloudflare:workers';
 import Layout from '../layouts/Layout.astro';
+import { hasPasskeys } from '../lib/passkeys';
 const turnstileSiteKey: string = env?.TURNSTILE_SITE_KEY ?? '';
+// Before the first passkey: password. After: passkey, or password + recovery code.
+const enrolled = env?.DB ? await hasPasskeys(env.DB) : false;
+const recovery = enrolled && Astro.url.searchParams.has('recupero');
+const passwordForm = !enrolled || recovery;
 ---
 
 <Layout title="Login" showSidebar={false}>
@@ -29,8 +34,18 @@ const turnstileSiteKey: string = env?.TURNSTILE_SITE_KEY ?? '';
           </p>
         </div>
 
+        {!passwordForm && (
+          <div class="space-y-5">
+            <button type="button" id="passkeyBtn" class="btn-primary w-full py-3">Entra con la passkey</button>
+            <a href="/login?recupero" class="block text-center text-sm underline">Ho perso la passkey</a>
+          </div>
+        )}
+
+        <!-- Error -->
+        <div id="error" class="hidden mt-4 rounded-lg border border-error-300 bg-error-50 px-4 py-3 text-sm font-medium text-error-600 dark:border-error-500/30 dark:bg-error-500/10 dark:text-error-400" role="alert"></div>
+
         <!-- Form -->
-        <form id="loginForm">
+        {passwordForm && <form id="loginForm" class="mt-4">
           <div class="space-y-5">
             <!-- Username -->
             <div>
@@ -64,8 +79,12 @@ const turnstileSiteKey: string = env?.TURNSTILE_SITE_KEY ?? '';
               />
             </div>
 
-            <!-- Error -->
-            <div id="error" class="hidden rounded-lg border border-error-300 bg-error-50 px-4 py-3 text-sm font-medium text-error-600 dark:border-error-500/30 dark:bg-error-500/10 dark:text-error-400"></div>
+            {recovery && (
+              <div>
+                <label for="recovery_code" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Codice di recupero</label>
+                <input type="text" id="recovery_code" name="recovery_code" required autocomplete="off" autocapitalize="characters" placeholder="XXXXX-XXXXX" class="input-field" />
+              </div>
+            )}
 
             <!-- Turnstile -->
             <div class="cf-turnstile flex justify-center" data-sitekey={turnstileSiteKey} data-theme="auto" data-language="it"></div>
@@ -77,7 +96,8 @@ const turnstileSiteKey: string = env?.TURNSTILE_SITE_KEY ?? '';
               </button>
             </div>
           </div>
-        </form>
+        </form>}
+        {recovery && <a href="/login" class="mt-4 block text-center text-sm underline">Torna alla passkey</a>}
 
         <div class="mt-5">
           <p class="text-sm font-normal text-center text-gray-500 dark:text-gray-400 font-mono tracking-wide">
@@ -90,40 +110,50 @@ const turnstileSiteKey: string = env?.TURNSTILE_SITE_KEY ?? '';
 
 
 <script>
-  const form = document.getElementById('loginForm') as HTMLFormElement;
-  const errorEl = document.getElementById('error') as HTMLDivElement;
-  const submitBtn = document.getElementById('submitBtn') as HTMLButtonElement;
-  const btnText = document.getElementById('btnText') as HTMLSpanElement;
+  import { startAuthentication } from '@simplewebauthn/browser';
 
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    errorEl.style.display = 'none';
+  const errorEl = document.getElementById('error') as HTMLDivElement;
+  const showError = (message: string) => {
+    errorEl.textContent = message;
+    errorEl.classList.remove('hidden');
+  };
+
+  async function post(url: string, body?: BodyInit): Promise<any> {
+    const res = await fetch(url, { method: 'POST', body, headers: typeof body === 'string' ? { 'Content-Type': 'application/json' } : undefined });
+    const data = (await res.json().catch(() => ({}))) as { error?: string };
+    if (!res.ok) throw new Error(data.error || 'Credenziali non valide');
+    return data;
+  }
+
+  const passkeyBtn = document.getElementById('passkeyBtn') as HTMLButtonElement | null;
+  passkeyBtn?.addEventListener('click', async () => {
     errorEl.classList.add('hidden');
+    passkeyBtn.disabled = true;
+    try {
+      const optionsJSON = await post('/api/auth/passkey/options', '{}');
+      const response = await startAuthentication({ optionsJSON });
+      await post('/api/auth/passkey/verify', JSON.stringify(response));
+      window.location.href = '/dashboard';
+    } catch (e) {
+      showError((e as Error).name === 'NotAllowedError' ? 'Annullato o scaduto, riprova' : (e as Error).message);
+      passkeyBtn.disabled = false;
+    }
+  });
+
+  const form = document.getElementById('loginForm') as HTMLFormElement | null;
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errorEl.classList.add('hidden');
+    const submitBtn = document.getElementById('submitBtn') as HTMLButtonElement;
+    const btnText = document.getElementById('btnText') as HTMLSpanElement;
     submitBtn.disabled = true;
     btnText.textContent = 'Accesso in corso...';
-
-    const formData = new FormData(form);
     try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (res.ok) {
-        btnText.textContent = 'Benvenuto, stronzo!';
-        window.location.href = '/dashboard';
-      } else {
-        const data = await res.json() as { error?: string };
-        errorEl.textContent = data.error || 'Credenziali non valide';
-        errorEl.style.display = 'block';
-        errorEl.classList.remove('hidden');
-        submitBtn.disabled = false;
-        btnText.textContent = 'Entra nel pannello';
-      }
-    } catch {
-      errorEl.textContent = 'Errore di connessione';
-      errorEl.style.display = 'block';
-      errorEl.classList.remove('hidden');
+      await post('/api/auth/login', new FormData(form));
+      btnText.textContent = 'Benvenuto, stronzo!';
+      window.location.href = '/passkey';
+    } catch (e) {
+      showError((e as Error).message);
       submitBtn.disabled = false;
       btnText.textContent = 'Entra nel pannello';
     }

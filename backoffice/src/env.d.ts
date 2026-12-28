@@ -1,6 +1,12 @@
 /// <reference types="astro/client" />
 /// <reference types="@cloudflare/workers-types" />
 
+declare namespace App {
+  interface Locals {
+    session?: import('./lib/auth').Session;
+  }
+}
+
 declare module 'cloudflare:workers' {
   export const env: {
     DB: D1Database;

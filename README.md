@@ -356,7 +356,7 @@ Due Worker separati, stesso database e stesso bucket. Il bot non sa che esiste i
 | **Sito e pannello** | Astro 7 SSR + Tailwind CSS su Workers con asset statici |
 | **Database** | D1 (SQLite), migrazioni SQL versionate |
 | **Media** | R2, bucket privato, niente URL pubblici |
-| **Auth** | Sessioni su D1, Turnstile, rate limit sul login |
+| **Auth** | Passkey (WebAuthn), sessioni su D1, Turnstile, rate limit sul login |
 | **AI** | Workers AI, quota gratuita |
 | **Messaggi** | Telegram MarkdownV2 |
 | **Test** | Vitest + `@cloudflare/vitest-plugin` (bot), Vitest (pannello) |
@@ -462,7 +462,8 @@ erDiagram
     group_messages { text telegram_chat_id text name text text }
     command_logs { text telegram_user_id text command text created_at }
     bot_config { text key text value }
-    sessions { text token "solo hash SHA-256" text expires_at }
+    sessions { text token "solo hash SHA-256" text scope text expires_at }
+    passkeys { text id text public_key int counter }
     scheduled_messages { text schedule_type text scheduled_at }
     broadcast_queue { text chat_id text message_text }
 ```
@@ -500,7 +501,9 @@ Ricerca globale con `⌘K` da desktop o la lente da telefono.
 
 | Endpoint | Che fa |
 |----------|--------|
-| `POST /api/auth/login` · `POST /api/auth/logout` | Entra ed esci |
+| `POST /api/auth/login` · `POST /api/auth/logout` | Password (solo primo accesso e recupero) ed uscita |
+| `POST /api/auth/passkey/options` · `verify` | Ingresso con passkey |
+| `POST /api/passkeys/options` · `POST` `DELETE /api/passkeys` · `POST /api/passkeys/recovery-codes` | Gestione passkey e codici |
 | `POST` `DELETE /api/content/texts` | Frasi |
 | `POST /api/content/bulk-import` | Fino a 500 frasi |
 | `POST /api/content/upload` | Media su R2 |
@@ -521,6 +524,7 @@ Per essere un bot che manda bestemmie, la sicurezza e presa maledettamente sul s
 | Cosa | Come |
 |------|------|
 | **Login che fallisce chiuso** | Manca un secret? `503`. Mai "allora entra pure" |
+| **Passkey** | Obbligatoria: al primo accesso con password si registra, poi la password da sola non apre più |
 | **Forza bruta** | 5 tentativi al minuto per IP + Turnstile |
 | **Password** | Confronto a tempo costante |
 | **Sessioni** | Token da 32 byte, in D1 solo l'hash, cookie `HttpOnly` `Secure` `SameSite=Strict`, 24h |
@@ -528,6 +532,17 @@ Per essere un bot che manda bestemmie, la sicurezza e presa maledettamente sul s
 | **CSP** | `script-src 'self'` + Turnstile, niente `unsafe-inline` per gli script, `frame-ancestors 'none'` |
 | **Altri header** | HSTS, `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` |
 | **SQL** | Input sempre passato con `.bind()` |
+
+### Passkey: come non chiudersi fuori
+
+Le passkey sono legate all'host esatto del pannello (cambiando dominio vanno registrate di nuovo). Dalla pagina **Passkey** se ne aggiungono o tolgono, nei primi 10 minuti dall'accesso. Al primo giro escono 10 codici di recupero monouso: con password e codice si registra una passkey nuova.
+
+Persi sia i dispositivi sia i codici, si azzera dal terminale e si ricomincia dalla password:
+
+```bash
+cd worker
+npx wrangler d1 execute sborrbot-db --remote --command "DELETE FROM passkeys; DELETE FROM recovery_codes; DELETE FROM sessions"
+```
 | **Preview URL** | Spente: userebbero database e secret di produzione |
 | **Dipendenze** | `npm audit` in CI, Dependabot settimanale |
 
